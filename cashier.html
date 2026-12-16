@@ -85,12 +85,16 @@
       </form>
 
       <div id="giftBox" hidden>
-        <div class="msg ok" style="font-size:18px;text-align:center">🎁 هدية: <b id="gName"></b></div>
+        <div class="msg ok" style="font-size:18px;text-align:center">🎁 هدايا: <b id="gName"></b></div>
         <div class="kv"><span>النقاط</span><b id="gPoints"></b></div>
         <div class="kv"><span>آخر 3 أرقام من جوال العميل</span><b id="gPhone"></b></div>
         <div class="hint">اتأكد من العميل إن الأرقام دي من جواله قبل ما تكمّل.</div>
-        <label for="gNote">الهدية اللي اتسلمت (المقاس واللون)</label>
-        <input id="gNote" placeholder="مثلاً: مقاس M كحلي" autocomplete="off">
+        <div style="font-weight:700;margin:12px 0 4px">العميل اختار:</div>
+        <ul class="list" id="gWant"></ul>
+        <div style="font-weight:700;margin:14px 0 4px">اللي اتسلّم فعلاً (كود الصنف من المحل وعدد القطع):</div>
+        <div id="gRows"></div>
+        <button class="btn ghost" id="gAdd" type="button" style="margin-top:6px">+ صنف تاني</button>
+        <div class="hint" id="gCount"></div>
         <label for="gNo">رقم المستند على المتكامل (لو فيه)</label>
         <input id="gNo" inputmode="numeric" class="ltr" placeholder="اختياري" autocomplete="off">
         <button class="btn" id="giftBtn" type="button">سلّمت الهدية</button>
@@ -282,7 +286,12 @@ $('#checkForm').addEventListener('submit', e => {
       $('#gName').textContent = data.reward_name;
       $('#gPoints').textContent = num(data.points);
       $('#gPhone').textContent = '•••' + data.phone_last3;
-      $('#gNote').value = ''; $('#gNo').value = '';
+      $('#gNo').value = '';
+      giftWant = (data.gift_items || []).reduce((n, x) => n + x.qty, 0);
+      $('#gWant').innerHTML = (data.gift_items || []).map(x => `<li><div class="t">🎁 ${esc(x.name)}</div><div class="pts">× ${x.qty}</div></li>`).join('');
+      $('#gRows').innerHTML = '';
+      (data.gift_items || []).forEach(x => addGiftRow(x.qty, x.name));
+      giftCount();
       $('#checkForm').hidden = true; $('#giftBox').hidden = false;
       return;
     }
@@ -296,23 +305,43 @@ $('#checkForm').addEventListener('submit', e => {
 $('#useCancel').addEventListener('click', () => {
   currentCode = null; $('#useBox').hidden = true; $('#checkForm').hidden = false; $('#rCode').value = '';
 });
+let giftWant = 0;
+function addGiftRow(qty, hint) {
+  const d = document.createElement('div'); d.className = 'grid2 grow'; d.style.gridTemplateColumns = '2fr 1fr';
+  d.innerHTML = `<div><input class="ltr gcode" placeholder="كود الصنف${hint ? ' (' + esc(hint) + ')' : ''}" autocomplete="off"></div>
+    <div><input class="ltr gqty" inputmode="numeric" value="${qty || 1}" autocomplete="off"></div>`;
+  $('#gRows').appendChild(d);
+  d.querySelectorAll('input').forEach(i => i.addEventListener('input', giftCount));
+}
+function giftRows() {
+  return [...document.querySelectorAll('#gRows .grow')].map(r => ({ item_code: toLatin(r.querySelector('.gcode').value).trim(), qty: parseInt(toLatin(r.querySelector('.gqty').value)) || 0 }))
+    .filter(r => r.item_code || r.qty);
+}
+function giftCount() {
+  const got = giftRows().reduce((n, r) => n + r.qty, 0);
+  $('#gCount').textContent = `العميل طالب ${giftWant} قطعة · مكتوب ${got}`;
+  $('#gCount').style.color = got === giftWant ? 'var(--brand)' : 'var(--pulse)';
+}
+$('#gAdd').addEventListener('click', () => { addGiftRow(1); giftCount(); });
 $('#giftCancel').addEventListener('click', () => {
   currentCode = null; $('#giftBox').hidden = true; $('#checkForm').hidden = false; $('#rCode').value = '';
 });
 $('#giftBtn').addEventListener('click', () => {
   showMsg($('#giftMsg'));
-  const note = $('#gNote').value.trim();
+  const given = giftRows();
   const docNo = toLatin($('#gNo').value).replace(/\D/g, '');
-  if (!note) return showMsg($('#giftMsg'), 'اكتب الهدية اللي سلّمتها (المقاس واللون)');
+  if (!given.length || given.some(r => !r.item_code)) return showMsg($('#giftMsg'), 'اكتب كود الصنف لكل قطعة اتسلمت');
+  if (given.reduce((n, r) => n + r.qty, 0) !== giftWant) return showMsg($('#giftMsg'), `العميل طالب ${giftWant} قطعة، راجع عدد القطع`);
   busy($('#giftBtn'), async () => {
-    const { data, error } = await sb.rpc('cashier_use_gift', { p_code: currentCode, p_note: note, p_invoice_no: docNo || null });
+    const { data, error } = await sb.rpc('cashier_use_gift', { p_code: currentCode, p_given: given, p_invoice_no: docNo || null });
     if (error) return showMsg($('#giftMsg'), errText(error));
     showResult(`
       <div style="font-size:48px">🎁</div>
       <p style="margin:4px 0">اتسجل تسليم الهدية</p>
-      <div class="big" style="font-size:28px">${esc(data.reward_name)}</div>
-      <div class="hint">${esc(data.note)}${data.invoice_no ? ' · مستند ' + esc(data.invoice_no) : ''}</div>
-      <div class="msg warn">سلّم الهدية للعميل واطلعها من المخزون على المتكامل حسب نظام الشركة.</div>
+      <div class="big" style="font-size:24px">${esc(data.reward_name)}</div>
+      <div class="hint" style="direction:ltr">${data.given.map(g => esc(g.item_code) + (g.qty > 1 ? ' ×' + g.qty : '')).join(' · ')}</div>
+      ${data.invoice_no ? `<div class="hint">مستند ${esc(data.invoice_no)}</div>` : ''}
+      <div class="msg warn">سلّم الهدايا للعميل واطلعها من المخزون على المتكامل حسب نظام الشركة.</div>
       <button class="btn" onclick="closeResult()">تمام</button>`);
     $('#giftCancel').click();
   });

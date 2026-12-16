@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <!-- pants, folded behind the top -->
+  <path d="M70 50h36l3 58a3 3 0 0 1-3 3H95a3 3 0 0 1-3-2.7L88 74l-4 34.3a3 3 0 0 1-3 2.7H71a3 3 0 0 1-3-3.2z" fill="#007360"/>
+  <rect x="70" y="50" width="36" height="7" rx="2" fill="#004a3e"/>
+  <path d="M88 58v14" stroke="#005a4c" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- top -->
+  <path d="M26 14l14-5h18l14 5 18 12-8 18-10-5v55a4 4 0 0 1-4 4H34a4 4 0 0 1-4-4V39l-10 5-8-18z" fill="#005a4c"/>
+  <path d="M72 14l18 12-8 18-10-5z" fill="#004a3e"/>
+  <path d="M26 14L8 26l8 18 10-5z" fill="#004a3e"/>
+  <!-- V neck -->
+  <path d="M41 9.5l8 17 8-17z" fill="#003a31"/>
+  <path d="M39 9l10 21 10-21" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+  <!-- chest pocket with pulse -->
+  <rect x="55" y="40" width="15" height="14" rx="2.5" fill="#004a3e"/>
+  <path d="M56.5 47.5h3l1.6-3.4 2.4 6.8 1.7-3.4h3.3" fill="none" stroke="#ED1C24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- hem pockets -->
+  <path d="M36 70h13v11a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2zM56 70h13v11a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2z" fill="#004a3e"/>
+  <path d="M30 90h48" stroke="#ffffff" stroke-width="1.6" opacity=".35"/>
+</svg>

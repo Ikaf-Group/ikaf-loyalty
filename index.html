@@ -22,15 +22,21 @@
   .ctabs button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
   .gifts{list-style:none;margin:0;padding:0;display:grid;gap:10px}
   .gift{display:flex;align-items:center;gap:12px;border:1.5px solid var(--line);border-radius:14px;padding:12px}
-  .gift .ic{width:44px;height:44px;border-radius:12px;background:var(--accent-soft);display:grid;place-items:center;flex:none;font-size:22px}
+  .gift .ic{width:60px;height:60px;border-radius:12px;background:var(--accent-soft);display:grid;place-items:center;flex:none;font-size:22px}
   .gift .bd{flex:1;min-width:0}
   .gift .nm{font-weight:800}
   .gift .pt{color:var(--accent);font-weight:700;font-size:14px}
   .gift .bar{height:6px;border-radius:9px;background:#e6ecea;margin-top:6px;overflow:hidden}
   .gift .bar i{display:block;height:100%;background:var(--pulse);border-radius:9px}
   .gift .left{font-size:12px;color:var(--muted);margin-top:4px}
-  .gift .btn{width:auto;margin:0;padding:9px 14px;font-size:14px}
-  .gift.locked .ic{filter:grayscale(1);opacity:.6}
+  .step{display:flex;align-items:center;gap:6px;flex:none}
+  .step button{width:34px;height:34px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-size:20px;font-weight:800;color:var(--brand);cursor:pointer;line-height:1}
+  .step button:disabled{opacity:.35;cursor:default}
+  .step b{min-width:18px;text-align:center;font-size:17px}
+  .gift.sel{border-color:var(--brand);background:#f4faf8}
+  .cartbar{margin-top:12px;padding:12px;border-radius:14px;background:var(--accent-soft);display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700;color:var(--brand)}
+  .cartbar .btn{width:auto;margin:0;padding:10px 16px}
+  .gift.locked .ic{opacity:.5}
   .welcome{background:var(--accent-soft);color:var(--brand);border-radius:12px;padding:10px 12px;font-weight:700;margin:0 0 6px;text-align:center}
 </style>
 </head>
@@ -135,9 +141,9 @@ const T = {
     checkEmail: 'أرسلنا لك رسالة على البريد، افتحها واضغط تأكيد ثم ادخل من هنا.',
     welcomeSignup: n => `🎁 سجّل الآن واحصل على ${n} نقطة هدية ترحيب`,
     bonus: 'هدية الترحيب', bonusWait: 'تُفعَّل مع أول فاتورة', welcomeWait: n => `🎁 لديك ${n} نقطة هدية ترحيب، تُفعَّل مع أول فاتورة`,
-    tabDiscount: 'خصم', tabGifts: 'هدايا', giftsHint: 'اختر هديتك، ثم اعرض الكود للكاشير واختر المقاس واللون في المعرض.',
-    choose: 'اختر', left: n => `باقي ${n} نقطة`, giftItem: n => 'هدية: ' + n,
-    giftValue: (n, p) => `هدية: ${n} · ${p} نقطة`, giftUsed: n => `✓ استلمت هديتك: ${n}`, noGifts: 'لا توجد هدايا متاحة حالياً.'
+    tabDiscount: 'خصم', tabGifts: 'هدايا', giftsHint: 'اختر الهدايا والعدد، ثم اعرض الكود للكاشير في المعرض.',
+    choose: 'اختر', total: (p, a) => `المجموع ${p} من ${a} نقطة`, giftCode: 'أنشئ كود الهدايا', left: n => `باقي ${n} نقطة`, giftItem: n => 'هدية: ' + n,
+    giftValue: (n, p) => `هدايا: ${n} · ${p} نقطة`, giftUsed: n => `✓ استلمت هداياك: ${n}`, noGifts: 'لا توجد هدايا متاحة حالياً.'
   },
   en: {
     tagline: 'Every 10 SAR = 1 point · Every 10 points = 1 SAR off', hello: n => 'Hello ' + n, yourPoints: 'Your points',
@@ -160,9 +166,9 @@ const T = {
     checkEmail: 'We sent you an email. Open it, tap confirm, then log in here.',
     welcomeSignup: n => `🎁 Sign up now and get ${n} welcome points`,
     bonus: 'Welcome gift', bonusWait: 'Unlocks with your first invoice', welcomeWait: n => `🎁 You have ${n} welcome points, unlocked with your first invoice`,
-    tabDiscount: 'Discount', tabGifts: 'Gifts', giftsHint: 'Pick your gift, show the code to the cashier and choose size and colour in store.',
-    choose: 'Choose', left: n => `${n} points to go`, giftItem: n => 'Gift: ' + n,
-    giftValue: (n, p) => `Gift: ${n} · ${p} points`, giftUsed: n => `✓ You received your gift: ${n}`, noGifts: 'No gifts available right now.'
+    tabDiscount: 'Discount', tabGifts: 'Gifts', giftsHint: 'Pick your gifts and how many, then show the code to the cashier in store.',
+    choose: 'Choose', total: (p, a) => `Total ${p} of ${a} points`, giftCode: 'Get gift code', left: n => `${n} points to go`, giftItem: n => 'Gift: ' + n,
+    giftValue: (n, p) => `Gifts: ${n} · ${p} points`, giftUsed: n => `✓ You received: ${n}`, noGifts: 'No gifts available right now.'
   }
 };
 // database / auth messages shown to customers, in English
@@ -174,6 +180,7 @@ const DB_EN = {
   'اربط حسابك برقم جوالك الأول': 'Link your account to your mobile number first',
   'أقل استبدال': 'Below the minimum points to redeem',
   'الهدية دي مش متاحة': 'This gift is not available right now',
+  'عدد القطع': 'Invalid quantity',
   'رصيدك المتاح': 'Not enough available points',
   'الإيميل أو كلمة السر غلط': 'Wrong email or password',
   'لازم تأكد إيميلك': 'Please confirm your email first',
@@ -195,7 +202,7 @@ const DB_AR = {   // our Egyptian-dialect DB messages, in plain Arabic for custo
   'محاولات كتير': 'محاولات كثيرة، انتظر دقيقة ثم حاول مرة أخرى'
 };
 let lang = localStorage.getItem('lang') || 'ar';
-let rtab = 'discount';
+let rtab = 'discount', cart = {};
 let mode = 'login', wallet = null, current = LOYALTY.company, codeTimer = null, codePoll = null, liveCode = null;
 const t = (k, ...a) => { const v = T[lang][k]; return typeof v === 'function' ? v(...a) : v; };
 function errT(e) {
@@ -220,7 +227,10 @@ const fmtWhen = ts => new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SA-u-nu-latn-c
   { timeZone: 'Asia/Riyadh', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(ts));
 const cname = c => lang === 'ar' ? c.name : (c.name_en || c.name);
 const gname = g => lang === 'ar' ? g.name : (g.name_en || g.name);
-const GIFT_ICON = n => /سكراب|scrub/i.test(n) ? '🩺' : /لاب|coat/i.test(n) ? '🥼' : /بدي|shirt/i.test(n) ? '👕' : /باندانا|bandana/i.test(n) ? '🧣' : '🎁';
+const GIFT_ICON = n => {
+  const f = /سكراب|scrub/i.test(n) ? 'scrub' : /لاب|coat/i.test(n) ? 'labcoat' : /بدي|shirt/i.test(n) ? 'tee' : /باندانا|bandana|cap/i.test(n) ? 'cap' : '';
+  return f ? `<img src="assets/gifts/${f}.svg" alt="" width="48" height="48">` : '🎁';
+};
 
 // ---------- auth ----------
 $$('[data-auth]').forEach(b => b.addEventListener('click', () => {
@@ -306,6 +316,9 @@ function renderWallet() {
   const min = c.company.min_redeem_points;
   const canRedeem = c.available >= min;
   const rewards = c.rewards || [];
+  for (const id of Object.keys(cart)) if (!rewards.find(g => g.id === id) || !cart[id]) delete cart[id];
+  let cartTotal = rewards.reduce((s, g) => s + (cart[g.id] || 0) * g.points, 0);
+  if (cartTotal > c.available) { cart = {}; cartTotal = 0; }
   if (!rewards.length) rtab = 'discount';
   const welcomeWait = c.history.find(h => h.type === 'bonus' && h.status === 'pending');
   const hist = c.history.filter(h => !(h.status === 'void' && (h.type === 'redeem' || c.history.some(x => x !== h && x.note === h.note && x.status !== 'void'))));
@@ -327,11 +340,14 @@ function renderWallet() {
       ${rtab === 'gifts' ? `
         <p class="hint" style="margin-top:0">${t('giftsHint')}</p>
         <ul class="gifts">${rewards.map(g => {
-          const ok = c.available >= g.points, pct = Math.min(100, Math.round(c.available / g.points * 100));
-          return `<li class="gift ${ok ? '' : 'locked'}"><div class="ic">${GIFT_ICON(g.name + ' ' + g.name_en)}</div>
+          const q = cart[g.id] || 0, room = c.available - cartTotal;
+          const reach = c.available >= g.points, pct = Math.min(100, Math.round(c.available / g.points * 100));
+          return `<li class="gift ${reach ? '' : 'locked'} ${q ? 'sel' : ''}"><div class="ic">${GIFT_ICON(g.name + ' ' + g.name_en)}</div>
             <div class="bd"><div class="nm">${esc(gname(g))}</div><div class="pt">${num(g.points)} ${t('points')}</div>
-              ${ok ? '' : `<div class="bar"><i style="width:${pct}%"></i></div><div class="left">${t('left', num(g.points - c.available))}</div>`}</div>
-            ${ok ? `<button class="btn" data-gift="${esc(g.id)}">${t('choose')}</button>` : ''}</li>`; }).join('') || `<li class="s">${t('noGifts')}</li>`}</ul>
+              ${reach ? '' : `<div class="bar"><i style="width:${pct}%"></i></div><div class="left">${t('left', num(g.points - c.available))}</div>`}</div>
+            ${reach ? `<div class="step"><button data-minus="${esc(g.id)}" ${q ? '' : 'disabled'} aria-label="-">−</button><b>${q}</b>
+              <button data-plus="${esc(g.id)}" ${room >= g.points && q < 10 ? '' : 'disabled'} aria-label="+">+</button></div>` : ''}</li>`; }).join('') || `<li class="s">${t('noGifts')}</li>`}</ul>
+        ${cartTotal ? `<div class="cartbar"><span>${t('total', num(cartTotal), num(c.available))}</span><button class="btn" id="giftGo">${t('giftCode')}</button></div>` : ''}
         <div id="giftMsg" hidden></div>`
       : canRedeem ? `
         <label for="rPoints" style="margin-top:0">${t('howMany', min)}</label>
@@ -358,12 +374,16 @@ function renderWallet() {
 
   $$('[data-co]').forEach(b => b.addEventListener('click', () => { current = b.dataset.co; renderWallet(); }));
   $$('[data-rt]').forEach(b => b.addEventListener('click', () => { rtab = b.dataset.rt; renderWallet(); }));
-  $$('[data-gift]').forEach(b => b.addEventListener('click', () => busy(b, async () => {
+  $$('[data-plus]').forEach(b => b.addEventListener('click', () => { cart[b.dataset.plus] = (cart[b.dataset.plus] || 0) + 1; renderWallet(); }));
+  $$('[data-minus]').forEach(b => b.addEventListener('click', () => { cart[b.dataset.minus] = Math.max(0, (cart[b.dataset.minus] || 0) - 1); renderWallet(); }));
+  if ($('#giftGo')) $('#giftGo').addEventListener('click', () => busy($('#giftGo'), async () => {
     showMsg($('#giftMsg'));
-    const { data, error } = await sb.rpc('customer_create_gift', { p_reward_id: b.dataset.gift });
+    const items = Object.entries(cart).filter(([, q]) => q > 0).map(([id, qty]) => ({ id, qty }));
+    const { data, error } = await sb.rpc('customer_create_gift', { p_items: items });
     if (error) return showMsg($('#giftMsg'), errT(error));
+    cart = {};
     openCode(data);
-  })));
+  }));
   if (canRedeem && rtab === 'discount') {
     const upd = () => { const p = parseInt(toLatin($('#rPoints').value)) || 0; $('#rValue').textContent = p ? t('sarOff', num(p / c.company.points_per_sar)) : ''; };
     $('#rPoints').addEventListener('input', upd); upd();

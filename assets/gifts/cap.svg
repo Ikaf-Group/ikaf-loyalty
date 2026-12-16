@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <!-- tie tails at back -->
+  <path d="M100 82c7 5 10 13 9 22l-7-1c0-7-2-12-7-16z" fill="#004a3e"/>
+  <path d="M97 84c2 8 1 15-3 21l-6-3c3-5 4-10 3-15z" fill="#005a4c"/>
+  <!-- crown -->
+  <path d="M12 84c0-34 21-56 48-56s48 22 48 56z" fill="#005a4c"/>
+  <path d="M60 28c-15 0-29 8-37 22 10-8 22-12 37-12s27 4 37 12c-8-14-22-22-37-22z" fill="#007360"/>
+  <path d="M37 36c-4 13-5 32-4 48M60 28v56M83 36c4 13 5 32 4 48" stroke="#004a3e" stroke-width="1.8" fill="none"/>
+  <!-- band -->
+  <rect x="6" y="80" width="108" height="14" rx="5" fill="#004a3e"/>
+  <path d="M12 87h96" stroke="#ffffff" stroke-width="1.6" stroke-dasharray="3.5 3" opacity=".85"/>
+  <!-- pulse -->
+  <path d="M42 62h9l3.5-8 5.5 16 3.5-8h14" fill="none" stroke="#ED1C24" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

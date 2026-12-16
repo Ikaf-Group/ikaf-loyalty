@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <!-- sleeves -->
+  <path d="M30 18L14 34l-2 54a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3l2-46z" fill="#e8f2ef" stroke="#005a4c" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M90 18l16 16 2 54a3 3 0 0 1-3 3H95a3 3 0 0 1-3-3l-2-46z" fill="#e8f2ef" stroke="#005a4c" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M13 82h15M92 82h15" stroke="#005a4c" stroke-width="2.4"/>
+  <!-- body -->
+  <path d="M30 18l14-6h32l14 6v90a4 4 0 0 1-4 4H34a4 4 0 0 1-4-4z" fill="#ffffff" stroke="#005a4c" stroke-width="2.4" stroke-linejoin="round"/>
+  <!-- inner shirt + collar -->
+  <path d="M46 12l14 30 14-30z" fill="#005a4c"/>
+  <path d="M44 12l-6 10 10 8 12 14z" fill="#e1f0ec" stroke="#005a4c" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M76 12l6 10-10 8-12 14z" fill="#e1f0ec" stroke="#005a4c" stroke-width="2.4" stroke-linejoin="round"/>
+  <!-- placket -->
+  <path d="M60 44v68" stroke="#005a4c" stroke-width="2.4"/>
+  <circle cx="64.5" cy="56" r="2.2" fill="#005a4c"/><circle cx="64.5" cy="72" r="2.2" fill="#005a4c"/><circle cx="64.5" cy="88" r="2.2" fill="#005a4c"/>
+  <!-- pockets -->
+  <path d="M68 40h13v10H68z" fill="#e1f0ec" stroke="#005a4c" stroke-width="2"/>
+  <path d="M71 40v-6M75 40v-7" stroke="#ED1C24" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M36 78h18v14H36zM66 78h18v14H66z" fill="#e1f0ec" stroke="#005a4c" stroke-width="2"/>
+  <!-- badge pulse -->
+  <path d="M38 47h4l2-4 3 8 2-4h4" fill="none" stroke="#ED1C24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

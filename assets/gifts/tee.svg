@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <!-- back of the neck -->
+  <path d="M44 15c4 5 9 7 16 7s12-2 16-7z" fill="#004a3e"/>
+  <path d="M42 16c4 8 10 11 18 11s14-3 18-11l24 11-8 22-12-5v58a4 4 0 0 1-4 4H42a4 4 0 0 1-4-4V44l-12 5-8-22z" fill="#007360"/>
+  <path d="M78 16l24 11-8 22-12-5z" fill="#005a4c"/>
+  <path d="M42 16L18 27l8 22 12-5z" fill="#005a4c"/>
+  <!-- round neck rib -->
+  <path d="M42 16c4 8 10 11 18 11s14-3 18-11" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round"/>
+  <!-- sleeve hems -->
+  <path d="M26.5 47.5l11-4.5M82.5 43l11 4.5" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity=".9"/>
+  <!-- chest pulse -->
+  <path d="M46 60h8l3-7 5 14 3-7h9" fill="none" stroke="#ED1C24" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M38 98h44" stroke="#005a4c" stroke-width="2.4"/>
+</svg>
