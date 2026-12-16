@@ -50,11 +50,11 @@
         <input id="ePhone" type="tel" inputmode="tel" class="ltr" placeholder="05XXXXXXXX" autocomplete="off" required>
         <div class="grid2">
           <div>
-            <label for="eNo">رقم الفاتورة</label>
+            <label for="eNo">رقم الفاتورة (No)</label>
             <input id="eNo" inputmode="numeric" class="ltr" placeholder="9763" autocomplete="off" required>
           </div>
-          <div>
-            <label for="ePos">رقم نقطة البيع</label>
+          <div id="posBox">
+            <label for="ePos">رقم الدفتر</label>
             <input id="ePos" inputmode="numeric" class="ltr" placeholder="1" autocomplete="off" required>
           </div>
         </div>
@@ -88,8 +88,17 @@
         <div class="kv"><span>النقاط</span><b id="uPoints"></b></div>
         <div class="kv"><span>آخر 3 أرقام من جوال العميل</span><b id="uPhone"></b></div>
         <div class="hint">اتأكد من العميل إن الأرقام دي من جواله قبل ما تكمّل.</div>
-        <label for="uTotal">إجمالي الفاتورة على شاشة المتكامل قبل الخصم</label>
-        <input id="uTotal" inputmode="decimal" class="ltr" placeholder="300.00" autocomplete="off">
+        <div class="grid2">
+          <div>
+            <label for="uNo">رقم الفاتورة (No)</label>
+            <input id="uNo" inputmode="numeric" class="ltr" placeholder="9763" autocomplete="off">
+          </div>
+          <div>
+            <label for="uTotal">الإجمالي شامل الضريبة</label>
+            <input id="uTotal" inputmode="decimal" class="ltr" placeholder="300.00" autocomplete="off">
+          </div>
+        </div>
+        <div class="hint">الإجمالي اللي العميل هيدفعه قبل خصم النقاط.</div>
         <button class="btn" id="useBtn" type="button">اعتمد الخصم</button>
         <button class="btn ghost" id="useCancel" type="button">رجوع</button>
         <div id="useMsg" hidden></div>
@@ -141,6 +150,7 @@ async function start() {
   }
   profile = p;
   $('#who').textContent = p.branch.name;
+  $('#posBox').hidden = !!p.branch.book_no;   // the book number comes from the branch
   $('#logout').hidden = false;
   $('#loginCard').hidden = true;
   $('#app').hidden = false;
@@ -182,7 +192,7 @@ $$('.tabs button').forEach(b => b.addEventListener('click', () => {
 // ---------- register invoice ----------
 function resetEarn() {
   $('#ePhone').value = ''; $('#eNo').value = ''; $('#eAmount').value = '';
-  $('#ePos').value = localStorage.getItem('pos_no') || '1';
+  $('#ePos').value = (profile && profile.branch.book_no) || localStorage.getItem('pos_no') || '1';
   $('#eDate').value = riyadhToday(); $('#eDate').max = riyadhToday(); $('#eDate').min = riyadhToday(-2);
   previewPoints();
 }
@@ -204,14 +214,14 @@ $('#earnForm').addEventListener('submit', e => {
   const amount = amountVal();
   const date = $('#eDate').value;
   if (!/^(05\d{8}|5\d{8}|9665\d{8})$/.test(phone)) return showMsg($('#earnMsg'), 'رقم الجوال لازم يكون 05XXXXXXXX');
-  if (!no || !pos) return showMsg($('#earnMsg'), 'اكتب رقم الفاتورة ورقم نقطة البيع');
+  if (!no || !pos) return showMsg($('#earnMsg'), 'اكتب رقم الفاتورة');
   if (!(amount > 0)) return showMsg($('#earnMsg'), 'اكتب مبلغ الفاتورة');
   if (!date) return showMsg($('#earnMsg'), 'اختار تاريخ الفاتورة');
 
   $('#confirmBody').innerHTML = `
     <div class="kv"><span>جوال العميل</span><b>${esc(phone)}</b></div>
     <div class="kv"><span>رقم الفاتورة</span><b>${esc(no)}</b></div>
-    <div class="kv"><span>نقطة البيع</span><b>${esc(pos)}</b></div>
+    <div class="kv"><span>الدفتر</span><b>${esc(pos)}</b></div>
     <div class="kv"><span>المبلغ بعد الضريبة</span><b>${num(amount)} ريال</b></div>
     <div class="kv"><span>التاريخ</span><b>${esc(date)}</b></div>
     <div class="kv"><span>النقاط</span><b>${Math.floor(amount / 10)}</b></div>
@@ -256,7 +266,7 @@ $('#checkForm').addEventListener('submit', e => {
     $('#uValue').textContent = num(data.value_sar) + ' ريال';
     $('#uPoints').textContent = num(data.points);
     $('#uPhone').textContent = '•••' + data.phone_last3;
-    $('#uTotal').value = '';
+    $('#uTotal').value = ''; $('#uNo').value = '';
     $('#checkForm').hidden = true; $('#useBox').hidden = false;
   });
 });
@@ -266,19 +276,19 @@ $('#useCancel').addEventListener('click', () => {
 $('#useBtn').addEventListener('click', () => {
   showMsg($('#useMsg'));
   const total = parseFloat(toLatin($('#uTotal').value).replace(/[^\d.]/g, ''));
+  const invNo = toLatin($('#uNo').value).replace(/\D/g, '');
+  if (!invNo) return showMsg($('#useMsg'), 'اكتب رقم الفاتورة اللي هيتعمل عليها الخصم');
   if (!(total > 0)) return showMsg($('#useMsg'), 'اكتب إجمالي الفاتورة');
   busy($('#useBtn'), async () => {
-    const { data, error } = await sb.rpc('cashier_use_redemption', { p_code: currentCode, p_invoice_total: total });
+    const { data, error } = await sb.rpc('cashier_use_redemption', { p_code: currentCode, p_invoice_total: total, p_invoice_no: invNo });
     if (error) return showMsg($('#useMsg'), errText(error));
     showResult(`
       <div style="font-size:48px">✓</div>
       <p style="margin:4px 0">اكتب في خانة <b>الخصم</b> على المتكامل:</p>
       <div class="big" style="direction:ltr">${data.discount_pct}%</div>
-      <div class="hint">= ${num(data.value_sar)} ريال من ${num(total)} ريال</div>
-      <p style="margin:16px 0 4px">واكتب في <b>الملاحظات</b>:</p>
-      <div class="code" style="font-size:30px">${esc(data.code)}</div>
-      <div class="copyrow"><button class="btn small ghost" onclick="copyText('${esc(data.code)}', this)">نسخ الكود</button></div>
-      <div class="msg warn">من غير الكود في الملاحظات، الاستبدال هيطلع في المطابقة على إنه مش متسجل في الفاتورة.</div>
+      <div class="hint">= ${num(data.value_sar)} ريال من ${num(total)} ريال (شامل الضريبة)</div>
+      <div class="kv" style="margin-top:14px"><span>على فاتورة رقم</span><b>${esc(data.invoice_no)}</b></div>
+      <div class="msg warn">لازم الخصم يتعمل على نفس الفاتورة دي. المطابقة بتتأكد إن الخصم موجود عليها في تقرير المبيعات.</div>
       <button class="btn" onclick="closeResult()">تمام</button>`);
     $('#useCancel').click();
   });
@@ -290,15 +300,15 @@ async function loadRecent() {
   const since = new Date(riyadhToday() + 'T00:00:00+03:00').toISOString();
   const [inv, red] = await Promise.all([
     sb.from('invoices').select('invoice_no,pos_no,amount,status,created_at').eq('cashier_id', u.user.id).gte('created_at', since).order('created_at', { ascending: false }).limit(100),
-    sb.from('redemptions').select('code,value_sar,discount_pct,used_at').eq('used_by', u.user.id).gte('used_at', since).order('used_at', { ascending: false }).limit(100)
+    sb.from('redemptions').select('code,value_sar,discount_pct,used_at,invoice_no').eq('used_by', u.user.id).gte('used_at', since).order('used_at', { ascending: false }).limit(100)
   ]);
   const st = { pending: ['معلّقة', 'pending'], confirmed: ['اتأكدت', 'ok'], rejected: ['اترفضت', 'bad'], reversed: ['اتلغت', 'void'] };
   $('#recentInv').innerHTML = (inv.data || []).map(r => `
-    <li><div><div class="t">فاتورة ${esc(r.invoice_no)} · نقطة ${esc(r.pos_no)}</div><div class="s">${when(r.created_at)}</div></div>
+    <li><div><div class="t">فاتورة ${esc(r.invoice_no)} · دفتر ${esc(r.pos_no)}</div><div class="s">${when(r.created_at)}</div></div>
     <div class="center"><div class="pts">${num(r.amount)}</div><span class="pill ${st[r.status][1]}">${st[r.status][0]}</span></div></li>`).join('')
     || '<li class="s">مفيش لسه</li>';
   $('#recentRed').innerHTML = (red.data || []).map(r => `
-    <li><div><div class="t">${esc(r.code)}</div><div class="s">${when(r.used_at)}</div></div>
+    <li><div><div class="t">${esc(r.code)} · فاتورة ${esc(r.invoice_no || '')}</div><div class="s">${when(r.used_at)}</div></div>
     <div class="pts">${num(r.value_sar)} ريال · ${r.discount_pct}%</div></li>`).join('')
     || '<li class="s">مفيش لسه</li>';
 }

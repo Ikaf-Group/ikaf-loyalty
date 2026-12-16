@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>مراجعة النقاط — إكاف</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#14213a">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  .wrap{max-width:860px}
+  header.top .row{max-width:860px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .stat{background:var(--bg);border-radius:12px;padding:12px}
+  .stat .n{font-size:26px;font-weight:800}
+  .stat .l{font-size:13px;color:var(--ink2)}
+  .stat.warn .n{color:var(--warn)} .stat.bad .n{color:var(--bad)} .stat.ok .n{color:var(--good)}
+  .drop{border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;cursor:pointer;color:var(--ink2)}
+  .drop.on{border-color:var(--accent);background:var(--accent-soft)}
+  .row-actions{display:flex;gap:6px;flex-shrink:0}
+  .row-actions button{border:0;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer}
+  .ok-b{background:var(--accent-soft);color:#0b6f63} .no-b{background:var(--bad-soft);color:var(--bad)}
+  .reason{font-size:13px;color:var(--bad)}
+  .bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:10px}
+  .bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .2s}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="row">
+    <div>
+      <h1>مراجعة برنامج النقاط</h1>
+      <div class="sub" id="who">إكاف</div>
+    </div>
+    <button class="btn small light" id="logout" hidden>خروج</button>
+  </div>
+</header>
+
+<main class="wrap lift">
+  <section class="card" id="loginCard" hidden>
+    <h2>دخول المراجع</h2>
+    <form id="loginForm">
+      <label for="lEmail">اسم المستخدم</label>
+      <input id="lEmail" type="email" class="ltr" autocomplete="username" required>
+      <label for="lPass">كلمة السر</label>
+      <input id="lPass" type="password" class="ltr" autocomplete="current-password" required>
+      <button class="btn dark" type="submit">دخول</button>
+      <div id="loginMsg" hidden></div>
+    </form>
+  </section>
+
+  <section id="app" hidden>
+    <section class="card">
+      <h2>رفع تقرير المبيعات ومطابقته</h2>
+      <label class="drop" id="drop" for="file">
+        <div style="font-size:30px">📄</div>
+        <div><b>اختار ملف "يومية المبيعات والمرتجعات"</b> من المتكامل (Excel)</div>
+        <div class="hint">ارفع الأيام اللي خلصت بس. اليوم الحالي مش هيتطابق لحد بكره.</div>
+      </label>
+      <input type="file" id="file" accept=".xlsx,.xls" hidden>
+      <div id="preview" hidden></div>
+      <div class="bar" id="bar" hidden><i></i></div>
+      <div id="upMsg" hidden></div>
+    </section>
+
+    <section class="card">
+      <h2>الملخص</h2>
+      <div class="stats" id="stats"></div>
+    </section>
+
+    <div class="tabs">
+      <button class="on" data-tab="rejected">مرفوضة</button>
+      <button data-tab="pending">معلّقة</button>
+      <button data-tab="red">استبدالات</button>
+      <button data-tab="blocked">ممنوعة</button>
+    </div>
+    <section class="card"><ul class="list" id="list"></ul></section>
+    <section class="card">
+      <h2>آخر التقارير اللي اترفعت</h2>
+      <ul class="list" id="uploads"></ul>
+    </section>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="assets/config.js"></script>
+<script src="assets/common.js"></script>
+<script>
+let profile = null, company = null, branches = {}, tab = 'rejected', parsed = null;
+
+async function start() {
+  const { data } = await sb.auth.getSession();
+  if (!data.session) return showLogin();
+  const { data: p } = await sb.rpc('my_staff_profile');
+  if (!p || !['auditor', 'company_admin', 'super_admin'].includes(p.role)) {
+    await sb.auth.signOut(); showLogin();
+    return showMsg($('#loginMsg'), 'الحساب ده مش حساب مراجع.');
+  }
+  profile = p; company = p.company;
+  $('#who').textContent = 'شركة ' + company.name;
+  $('#loginCard').hidden = true; $('#app').hidden = false; $('#logout').hidden = false;
+  const { data: b } = await sb.from('branches').select('id,name,code').eq('company_id', company.id);
+  (b || []).forEach(x => branches[x.id] = x.name);
+  refresh();
+}
+function showLogin() { $('#app').hidden = true; $('#logout').hidden = true; $('#loginCard').hidden = false; }
+
+$('#loginForm').addEventListener('submit', e => {
+  e.preventDefault(); showMsg($('#loginMsg'));
+  busy(e.submitter || $('#loginForm .btn'), async () => {
+    const { error } = await sb.auth.signInWithPassword({ email: $('#lEmail').value.trim(), password: $('#lPass').value });
+    if (error) return showMsg($('#loginMsg'), errText(error));
+    $('#lPass').value = ''; start();
+  });
+});
+$('#logout').addEventListener('click', async () => { await sb.auth.signOut(); showLogin(); });
+
+// ---------- report file ----------
+const drop = $('#drop');
+['dragover', 'dragenter'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('on'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('on'); }));
+drop.addEventListener('drop', e => { if (e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]); });
+$('#file').addEventListener('change', e => { if (e.target.files[0]) readFile(e.target.files[0]); e.target.value = ''; });
+
+function ymd(d) {
+  if (d instanceof Date) return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const m = String(d || '').match(/(\d{1,4})[-\/](\d{1,2})[-\/](\d{1,4})/);
+  if (!m) return null;
+  return m[1].length === 4 ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+}
+const n2 = v => { const x = parseFloat(String(v ?? '').replace(/,/g, '')); return isFinite(x) ? Math.round(x * 100) / 100 : 0; };
+
+async function readFile(f) {
+  showMsg($('#upMsg')); $('#preview').hidden = true; parsed = null;
+  try {
+    const wb = XLSX.read(await f.arrayBuffer(), { cellDates: true });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null });
+    const h = rows.findIndex(r => r && r.some(c => String(c || '').trim() === 'رقم المستند') && r.some(c => String(c || '').trim().startsWith('صاف')));
+    if (h < 0) throw new Error('الملف ده مش شكل تقرير "يومية المبيعات والمرتجعات"، مش لاقي عمود رقم المستند والصافي.');
+    const H = rows[h].map(c => String(c || '').trim());
+    const col = name => H.findIndex(c => c.startsWith(name));
+    const C = { date: col('التاريخ'), no: col('رقم المستند'), book: col('رقم الدفتر'), cust: col('كود العميل'), name: col('اسم العميل'),
+                gross: col('اجمال'), vat: col('ض.القيمة'), net: col('صاف') };
+    const disc = H.map((c, i) => c.startsWith('خصم') ? i : -1).filter(i => i >= 0);
+    if (C.book < 0 || C.date < 0) throw new Error('مش لاقي عمود رقم الدفتر أو التاريخ في الملف.');
+    let type = 'sale';
+    rows.slice(0, h).forEach(r => { if (r && String(r[0] || '').includes('نوع المستند') && String(r[1] || '').includes('مرتجع')) type = 'return'; });
+
+    const out = [];
+    for (const r of rows.slice(h + 1)) {
+      if (!r) continue;
+      const d = ymd(r[C.date]); const no = String(r[C.no] ?? '').replace(/\.0+$/, '').trim(); const book = String(r[C.book] ?? '').replace(/\.0+$/, '').trim();
+      if (!d || !/^\d+$/.test(no) || !/^\d+$/.test(book)) continue;
+      out.push({ type, book, no, date: d,
+        cust: r[C.cust] == null ? null : String(r[C.cust]).replace(/\.0+$/, ''), name: r[C.name] ? String(r[C.name]).trim() : null,
+        gross: n2(r[C.gross]), vat: n2(r[C.vat]), disc: disc.reduce((s, i) => s + n2(r[i]), 0), net: n2(r[C.net]) });
+    }
+    if (!out.length) throw new Error('مفيش فواتير في الملف.');
+    const dates = out.map(x => x.date).sort();
+    const yesterday = riyadhToday(-1);
+    const to = dates[dates.length - 1] > yesterday ? yesterday : dates[dates.length - 1];
+    const byBranch = {};
+    out.forEach(x => byBranch[x.name || x.cust] = (byBranch[x.name || x.cust] || 0) + 1);
+    parsed = { rows: out, from: dates[0], to, type };
+    $('#preview').innerHTML = `
+      <div class="kv"><span>نوع التقرير</span><b>${type === 'sale' ? 'مبيعات' : 'مرتجعات'}</b></div>
+      <div class="kv"><span>عدد الفواتير</span><b>${num(out.length)}</b></div>
+      <div class="kv"><span>الفترة اللي هتتطابق</span><b>${dates[0]} ← ${to}</b></div>
+      ${dates[dates.length - 1] > yesterday ? '<div class="msg warn">الملف فيه فواتير النهاردة، هتتحفظ بس فواتير النهاردة اللي ملهاش سطر هتستنى لبكره.</div>' : ''}
+      <details style="margin-top:8px"><summary class="hint">التوزيع حسب العميل في التقرير</summary>
+        ${Object.entries(byBranch).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => `<div class="kv"><span>${esc(k)}</span><b>${v}</b></div>`).join('')}</details>
+      ${type === 'return' ? '<div class="msg warn">تقرير المرتجعات بيتحفظ للمراجعة بس، ومش بيلغي نقاط لوحده.</div>' : ''}
+      <button class="btn" id="goBtn">ارفع وطابق</button>`;
+    $('#preview').hidden = false;
+    $('#goBtn').onclick = () => upload();
+  } catch (e) { showMsg($('#upMsg'), errText(e)); }
+}
+
+async function upload() {
+  const { rows, from, to } = parsed; const size = 800;
+  $('#bar').hidden = false; const bar = $('#bar i');
+  await busy($('#goBtn'), async () => {
+    for (let i = 0; i < rows.length; i += size) {
+      const { error } = await sb.rpc('import_sales_report', { p_company_code: company.code, p_from: from, p_to: to, p_rows: rows.slice(i, i + size), p_final: false });
+      if (error) { showMsg($('#upMsg'), errText(error)); return; }
+      bar.style.width = Math.round(Math.min(i + size, rows.length) / rows.length * 90) + '%';
+    }
+    const { data, error } = await sb.rpc('import_sales_report', { p_company_code: company.code, p_from: from, p_to: to, p_rows: [], p_final: true });
+    bar.style.width = '100%';
+    if (error) return showMsg($('#upMsg'), errText(error));
+    showMsg($('#upMsg'), `اتطابق: ${data.confirmed} فاتورة اتأكدت، ${data.rejected} اترفضت، ${data.waiting} مستنية تقرير أحدث. الاستبدالات: ${data.redemptions_ok} سليمة، ${data.redemptions_flagged} عليها ملاحظة.`,
+      data.rejected || data.redemptions_flagged ? 'warn' : 'ok');
+    $('#preview').hidden = true; parsed = null;
+    refresh();
+  });
+}
+
+// ---------- lists ----------
+$$('.tabs button').forEach(b => b.addEventListener('click', () => {
+  tab = b.dataset.tab; $$('.tabs button').forEach(x => x.classList.toggle('on', x === b)); loadList();
+}));
+
+async function refresh() { loadStats(); loadList(); loadUploads(); }
+
+async function loadStats() {
+  const since = new Date(Date.now() - 30 * 86400000).toISOString();
+  const q = st => sb.from('invoices').select('id', { count: 'exact', head: true }).eq('company_id', company.id).eq('status', st).gte('created_at', since);
+  const [p, c, r, rf, ru] = await Promise.all([q('pending'), q('confirmed'), q('rejected'),
+    sb.from('redemptions').select('id', { count: 'exact', head: true }).eq('company_id', company.id).eq('matched', false),
+    sb.from('redemptions').select('value_sar').eq('company_id', company.id).eq('status', 'used').gte('used_at', since)]);
+  const redSum = (ru.data || []).reduce((s, x) => s + Number(x.value_sar), 0);
+  $('#stats').innerHTML = `
+    <div class="stat warn"><div class="n">${num(p.count)}</div><div class="l">فواتير معلّقة</div></div>
+    <div class="stat ok"><div class="n">${num(c.count)}</div><div class="l">اتأكدت (30 يوم)</div></div>
+    <div class="stat bad"><div class="n">${num(r.count)}</div><div class="l">اترفضت (30 يوم)</div></div>
+    <div class="stat bad"><div class="n">${num(rf.count)}</div><div class="l">استبدالات عليها ملاحظة</div></div>
+    <div class="stat"><div class="n">${num(redSum)}</div><div class="l">ريال خصومات (30 يوم)</div></div>`;
+}
+
+async function loadList() {
+  const L = $('#list'); L.innerHTML = '<li class="s">جاري التحميل…</li>';
+  if (tab === 'rejected' || tab === 'pending') {
+    const { data } = await sb.from('invoices').select('id,branch_id,pos_no,invoice_no,invoice_date,amount,matched_amount,status_reason,created_at')
+      .eq('company_id', company.id).eq('status', tab).order('created_at', { ascending: false }).limit(200);
+    L.innerHTML = (data || []).map(r => `
+      <li><div><div class="t">فاتورة ${esc(r.invoice_no)} · دفتر ${esc(r.pos_no)} · ${esc(branches[r.branch_id] || '')}</div>
+        <div class="s">${esc(r.invoice_date)} · اتسجلت ${num(r.amount)} ريال${r.matched_amount != null ? ' · التقرير ' + num(r.matched_amount) : ''}</div>
+        ${r.status_reason ? `<div class="reason">${esc(r.status_reason)}</div>` : ''}</div>
+        ${tab === 'pending' ? `<div class="row-actions"><button class="ok-b" data-ok="${r.id}">أكّد</button><button class="no-b" data-no="${r.id}">ارفض</button></div>` : ''}</li>`).join('')
+      || '<li class="s">مفيش</li>';
+    $$('[data-ok]', L).forEach(b => b.onclick = () => decide(b.dataset.ok, true));
+    $$('[data-no]', L).forEach(b => b.onclick = () => decide(b.dataset.no, false));
+  } else if (tab === 'red') {
+    const { data } = await sb.from('redemptions').select('code,value_sar,invoice_no,invoice_total,discount_pct,used_at,branch_id,match_note')
+      .eq('company_id', company.id).eq('matched', false).order('used_at', { ascending: false }).limit(200);
+    L.innerHTML = (data || []).map(r => `
+      <li><div><div class="t">${esc(r.code)} · فاتورة ${esc(r.invoice_no || '')} · ${esc(branches[r.branch_id] || '')}</div>
+        <div class="s">${when(r.used_at)} · خصم ${num(r.value_sar)} ريال (${r.discount_pct}%)</div>
+        <div class="reason">${esc(r.match_note || '')}</div></div></li>`).join('') || '<li class="s">مفيش</li>';
+  } else {
+    const { data } = await sb.from('audit_log').select('entity_id,data,at').eq('company_id', company.id).eq('action', 'blocked_phone_attempt')
+      .order('at', { ascending: false }).limit(200);
+    L.innerHTML = (data || []).map(r => `
+      <li><div><div class="t">رقم ${esc('0' + String(r.entity_id).slice(3))} · ${esc(branches[r.data && r.data.branch] || '')}</div>
+        <div class="s">${when(r.at)} · فاتورة ${esc(r.data && r.data.invoice_no || '')}</div></div></li>`).join('') || '<li class="s">مفيش محاولات</li>';
+  }
+}
+
+async function decide(id, ok) {
+  const reason = prompt(ok ? 'سبب التأكيد اليدوي (اختياري)' : 'سبب الرفض', ok ? '' : '');
+  if (reason === null) return;
+  const { error } = await sb.rpc('review_invoice', { p_invoice: id, p_confirm: ok, p_matched_amount: null, p_reason: reason });
+  if (error) return alert(errText(error));
+  refresh();
+}
+
+async function loadUploads() {
+  const { data } = await sb.from('report_uploads').select('from_date,to_date,rows_count,result,created_at').eq('company_id', company.id)
+    .order('created_at', { ascending: false }).limit(10);
+  $('#uploads').innerHTML = (data || []).map(u => `
+    <li><div><div class="t">${esc(u.from_date)} ← ${esc(u.to_date)}</div><div class="s">${when(u.created_at)} · ${num(u.rows_count)} فاتورة في التقرير</div></div>
+    <div class="s">${u.result ? `✓${u.result.confirmed} ✗${u.result.rejected} ⏳${u.result.waiting}` : ''}</div></li>`).join('') || '<li class="s">لسه مفيش</li>';
+}
+
+start();
+</script>
+</body>
+</html>
