@@ -389,11 +389,5 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && wa
 applyLang();
 load();
 </script>
-<script>
-// start the logo animation once both layers are loaded, so the pulse never draws over an empty header
-(function(){var a=document.querySelector('.logo-anim');if(!a)return;var imgs=a.querySelectorAll('img'),n=0;
-function go(){if(++n>=imgs.length)requestAnimationFrame(function(){a.classList.add('go')});}
-imgs.forEach(function(i){i.complete?go():(i.addEventListener('load',go),i.addEventListener('error',go));});})();
-</script>
 </body>
 </html>
