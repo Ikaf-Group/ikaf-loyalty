@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>شاشة الكاشير — نقاط ادلاست</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#14213a">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="row">
+    <div>
+      <h1>شاشة الكاشير</h1>
+      <div class="sub" id="who">برنامج نقاط ادلاست</div>
+    </div>
+    <button class="btn small light" id="logout" hidden>خروج</button>
+  </div>
+</header>
+
+<main class="wrap lift">
+
+  <!-- login -->
+  <section class="card" id="loginCard" hidden>
+    <h2>دخول الفرع</h2>
+    <form id="loginForm" autocomplete="on">
+      <label for="lEmail">اسم المستخدم</label>
+      <input id="lEmail" type="email" class="ltr" autocomplete="username" required placeholder="addlast.xx@ikaf.net">
+      <label for="lPass">كلمة السر</label>
+      <input id="lPass" type="password" class="ltr" autocomplete="current-password" required>
+      <button class="btn dark" type="submit">دخول</button>
+      <div id="loginMsg" hidden></div>
+    </form>
+  </section>
+
+  <section id="app" hidden>
+    <div class="tabs" role="tablist">
+      <button class="on" data-tab="earn">تسجيل فاتورة</button>
+      <button data-tab="redeem">استبدال نقاط</button>
+      <button data-tab="recent">عملياتي اليوم</button>
+    </div>
+
+    <!-- register invoice -->
+    <section class="card" data-pane="earn">
+      <form id="earnForm" novalidate>
+        <label for="ePhone">جوال العميل</label>
+        <input id="ePhone" type="tel" inputmode="tel" class="ltr" placeholder="05XXXXXXXX" autocomplete="off" required>
+        <div class="grid2">
+          <div>
+            <label for="eNo">رقم الفاتورة</label>
+            <input id="eNo" inputmode="numeric" class="ltr" placeholder="9763" autocomplete="off" required>
+          </div>
+          <div>
+            <label for="ePos">رقم نقطة البيع</label>
+            <input id="ePos" inputmode="numeric" class="ltr" placeholder="1" autocomplete="off" required>
+          </div>
+        </div>
+        <div class="grid2">
+          <div>
+            <label for="eAmount">الصافي بعد الضريبة</label>
+            <input id="eAmount" inputmode="decimal" class="ltr" placeholder="680.00" autocomplete="off" required>
+          </div>
+          <div>
+            <label for="eDate">تاريخ الفاتورة</label>
+            <input id="eDate" type="date" class="ltr" required>
+          </div>
+        </div>
+        <div class="hint" id="ePreview">اكتب المبلغ اللي في سطر Net After V.A.T على الفاتورة</div>
+        <button class="btn" type="submit">سجّل النقاط</button>
+        <div id="earnMsg" hidden></div>
+      </form>
+    </section>
+
+    <!-- redeem -->
+    <section class="card" data-pane="redeem" hidden>
+      <form id="checkForm" novalidate>
+        <label for="rCode">كود الاستبدال من موبايل العميل</label>
+        <input id="rCode" class="ltr" placeholder="R-XXXXXX" autocomplete="off" autocapitalize="characters" required>
+        <button class="btn dark" type="submit">تحقق من الكود</button>
+        <div id="checkMsg" hidden></div>
+      </form>
+
+      <div id="useBox" hidden>
+        <div class="kv"><span>قيمة الخصم</span><b id="uValue"></b></div>
+        <div class="kv"><span>النقاط</span><b id="uPoints"></b></div>
+        <div class="kv"><span>آخر 3 أرقام من جوال العميل</span><b id="uPhone"></b></div>
+        <div class="hint">اتأكد من العميل إن الأرقام دي من جواله قبل ما تكمّل.</div>
+        <label for="uTotal">إجمالي الفاتورة على شاشة المتكامل قبل الخصم</label>
+        <input id="uTotal" inputmode="decimal" class="ltr" placeholder="300.00" autocomplete="off">
+        <button class="btn" id="useBtn" type="button">اعتمد الخصم</button>
+        <button class="btn ghost" id="useCancel" type="button">رجوع</button>
+        <div id="useMsg" hidden></div>
+      </div>
+    </section>
+
+    <!-- recent -->
+    <section class="card" data-pane="recent" hidden>
+      <h2>فواتير اتسجلت النهاردة</h2>
+      <ul class="list" id="recentInv"><li class="s">مفيش لسه</li></ul>
+      <h2 style="margin-top:18px">استبدالات اتعملت النهاردة</h2>
+      <ul class="list" id="recentRed"><li class="s">مفيش لسه</li></ul>
+    </section>
+  </section>
+
+  <footer class="foot">كل عملية بتتسجل باسم الفرع ووقتها، والنقاط بتفضل معلّقة لحد مطابقة تقرير المبيعات.</footer>
+</main>
+
+<!-- confirm sheet -->
+<div class="overlay" id="confirm" hidden>
+  <div class="sheet">
+    <h2 style="margin-top:0">راجع قبل التسجيل</h2>
+    <div id="confirmBody"></div>
+    <button class="btn" id="confirmYes">تأكيد التسجيل</button>
+    <button class="btn ghost" id="confirmNo">تعديل</button>
+  </div>
+</div>
+
+<!-- result sheet -->
+<div class="overlay" id="result" hidden>
+  <div class="sheet center" id="resultBody"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/config.js"></script>
+<script src="assets/common.js"></script>
+<script>
+let profile = null;
+
+async function start() {
+  const { data } = await sb.auth.getSession();
+  if (!data.session) return showLogin();
+  const { data: p, error } = await sb.rpc('my_staff_profile');
+  if (error || !p || !['cashier', 'branch_manager'].includes(p.role)) {
+    await sb.auth.signOut();
+    showLogin();
+    showMsg($('#loginMsg'), 'الحساب ده مش حساب فرع. ادخل بحساب الفرع.');
+    return;
+  }
+  profile = p;
+  $('#who').textContent = p.branch.name;
+  $('#logout').hidden = false;
+  $('#loginCard').hidden = true;
+  $('#app').hidden = false;
+  if (!p.company.active) showMsg($('#earnMsg'), 'برنامج النقاط لسه مش مفعّل، التسجيل هيشتغل أول ما يتفعّل.', 'warn');
+  resetEarn();
+}
+
+function showLogin() {
+  profile = null;
+  $('#app').hidden = true; $('#logout').hidden = true;
+  $('#loginCard').hidden = false;
+  $('#who').textContent = 'برنامج نقاط ادلاست';
+}
+
+$('#loginForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const btn = e.submitter || $('#loginForm .btn');
+  showMsg($('#loginMsg'));
+  busy(btn, async () => {
+    const { error } = await sb.auth.signInWithPassword({ email: $('#lEmail').value.trim(), password: $('#lPass').value });
+    if (error) return showMsg($('#loginMsg'), errText(error));
+    $('#lPass').value = '';
+    start();
+  });
+});
+
+$('#logout').addEventListener('click', async () => {
+  if (!confirm('تخرج من حساب الفرع؟')) return;
+  await sb.auth.signOut(); showLogin();
+});
+
+// tabs
+$$('.tabs button').forEach(b => b.addEventListener('click', () => {
+  $$('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  $$('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== b.dataset.tab);
+  if (b.dataset.tab === 'recent') loadRecent();
+}));
+
+// ---------- register invoice ----------
+function resetEarn() {
+  $('#ePhone').value = ''; $('#eNo').value = ''; $('#eAmount').value = '';
+  $('#ePos').value = localStorage.getItem('pos_no') || '1';
+  $('#eDate').value = riyadhToday(); $('#eDate').max = riyadhToday(); $('#eDate').min = riyadhToday(-2);
+  previewPoints();
+}
+function amountVal() { return parseFloat(toLatin($('#eAmount').value).replace(/[^\d.]/g, '')); }
+function previewPoints() {
+  const a = amountVal();
+  $('#ePreview').textContent = a > 0
+    ? `العميل هياخد ${Math.floor(a / 10)} نقطة (معلّقة لحد المطابقة)`
+    : 'اكتب المبلغ اللي في سطر Net After V.A.T على الفاتورة';
+}
+$('#eAmount').addEventListener('input', previewPoints);
+
+$('#earnForm').addEventListener('submit', e => {
+  e.preventDefault();
+  showMsg($('#earnMsg'));
+  const phone = toLatin($('#ePhone').value).replace(/\D/g, '');
+  const no = toLatin($('#eNo').value).replace(/\D/g, '');
+  const pos = toLatin($('#ePos').value).replace(/\D/g, '');
+  const amount = amountVal();
+  const date = $('#eDate').value;
+  if (!/^(05\d{8}|5\d{8}|9665\d{8})$/.test(phone)) return showMsg($('#earnMsg'), 'رقم الجوال لازم يكون 05XXXXXXXX');
+  if (!no || !pos) return showMsg($('#earnMsg'), 'اكتب رقم الفاتورة ورقم نقطة البيع');
+  if (!(amount > 0)) return showMsg($('#earnMsg'), 'اكتب مبلغ الفاتورة');
+  if (!date) return showMsg($('#earnMsg'), 'اختار تاريخ الفاتورة');
+
+  $('#confirmBody').innerHTML = `
+    <div class="kv"><span>جوال العميل</span><b>${esc(phone)}</b></div>
+    <div class="kv"><span>رقم الفاتورة</span><b>${esc(no)}</b></div>
+    <div class="kv"><span>نقطة البيع</span><b>${esc(pos)}</b></div>
+    <div class="kv"><span>المبلغ بعد الضريبة</span><b>${num(amount)} ريال</b></div>
+    <div class="kv"><span>التاريخ</span><b>${esc(date)}</b></div>
+    <div class="kv"><span>النقاط</span><b>${Math.floor(amount / 10)}</b></div>
+    <div class="hint">البيانات دي هتتطابق مع تقرير المبيعات، وأي اختلاف بيلغي النقاط ويطلع تنبيه باسم الفرع.</div>`;
+  $('#confirm').hidden = false;
+  $('#confirmYes').onclick = () => busy($('#confirmYes'), async () => {
+    const { data, error } = await sb.rpc('cashier_register_invoice', {
+      p_phone: phone, p_pos_no: pos, p_invoice_no: no, p_invoice_date: date, p_amount: amount });
+    $('#confirm').hidden = true;
+    if (error) return showMsg($('#earnMsg'), errText(error));
+    localStorage.setItem('pos_no', pos);
+    showResult(`
+      <div style="font-size:54px">✓</div>
+      <div class="big">${num(data.points)} نقطة</div>
+      <p>اتسجلت لفاتورة ${esc(no)} وهتتأكد بعد مطابقة تقرير المبيعات.</p>
+      ${data.customer_has_app ? '' : '<div class="msg warn">العميل لسه معندوش التطبيق. خليه يعمل سكان للـQR ويسجّل بنفس رقم الجوال علشان يشوف نقاطه.</div>'}
+      <button class="btn" onclick="closeResult()">فاتورة جديدة</button>`);
+    resetEarn();
+  });
+});
+$('#confirmNo').addEventListener('click', () => $('#confirm').hidden = true);
+
+function showResult(html) { $('#resultBody').innerHTML = html; $('#result').hidden = false; }
+function closeResult() { $('#result').hidden = true; }
+
+// ---------- redeem ----------
+let currentCode = null;
+$('#rCode').addEventListener('input', e => {
+  let v = toLatin(e.target.value).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (v.startsWith('R')) v = v.slice(1);
+  e.target.value = v ? 'R-' + v.slice(0, 6) : '';
+});
+$('#checkForm').addEventListener('submit', e => {
+  e.preventDefault();
+  showMsg($('#checkMsg')); showMsg($('#useMsg'));
+  const code = $('#rCode').value.trim();
+  if (!/^R-[A-Z0-9]{6}$/.test(code)) return showMsg($('#checkMsg'), 'الكود لازم يكون بالشكل R-XXXXXX');
+  busy(e.submitter || $('#checkForm .btn'), async () => {
+    const { data, error } = await sb.rpc('cashier_check_redemption', { p_code: code });
+    if (error) return showMsg($('#checkMsg'), errText(error));
+    currentCode = data.code;
+    $('#uValue').textContent = num(data.value_sar) + ' ريال';
+    $('#uPoints').textContent = num(data.points);
+    $('#uPhone').textContent = '•••' + data.phone_last3;
+    $('#uTotal').value = '';
+    $('#checkForm').hidden = true; $('#useBox').hidden = false;
+  });
+});
+$('#useCancel').addEventListener('click', () => {
+  currentCode = null; $('#useBox').hidden = true; $('#checkForm').hidden = false; $('#rCode').value = '';
+});
+$('#useBtn').addEventListener('click', () => {
+  showMsg($('#useMsg'));
+  const total = parseFloat(toLatin($('#uTotal').value).replace(/[^\d.]/g, ''));
+  if (!(total > 0)) return showMsg($('#useMsg'), 'اكتب إجمالي الفاتورة');
+  busy($('#useBtn'), async () => {
+    const { data, error } = await sb.rpc('cashier_use_redemption', { p_code: currentCode, p_invoice_total: total });
+    if (error) return showMsg($('#useMsg'), errText(error));
+    showResult(`
+      <div style="font-size:48px">✓</div>
+      <p style="margin:4px 0">اكتب في خانة <b>الخصم</b> على المتكامل:</p>
+      <div class="big" style="direction:ltr">${data.discount_pct}%</div>
+      <div class="hint">= ${num(data.value_sar)} ريال من ${num(total)} ريال</div>
+      <p style="margin:16px 0 4px">واكتب في <b>الملاحظات</b>:</p>
+      <div class="code" style="font-size:30px">${esc(data.code)}</div>
+      <div class="copyrow"><button class="btn small ghost" onclick="copyText('${esc(data.code)}', this)">نسخ الكود</button></div>
+      <div class="msg warn">من غير الكود في الملاحظات، الاستبدال هيطلع في المطابقة على إنه مش متسجل في الفاتورة.</div>
+      <button class="btn" onclick="closeResult()">تمام</button>`);
+    $('#useCancel').click();
+  });
+});
+
+// ---------- today ----------
+async function loadRecent() {
+  const { data: u } = await sb.auth.getUser();
+  const since = new Date(riyadhToday() + 'T00:00:00+03:00').toISOString();
+  const [inv, red] = await Promise.all([
+    sb.from('invoices').select('invoice_no,pos_no,amount,status,created_at').eq('cashier_id', u.user.id).gte('created_at', since).order('created_at', { ascending: false }).limit(100),
+    sb.from('redemptions').select('code,value_sar,discount_pct,used_at').eq('used_by', u.user.id).gte('used_at', since).order('used_at', { ascending: false }).limit(100)
+  ]);
+  const st = { pending: ['معلّقة', 'pending'], confirmed: ['اتأكدت', 'ok'], rejected: ['اترفضت', 'bad'], reversed: ['اتلغت', 'void'] };
+  $('#recentInv').innerHTML = (inv.data || []).map(r => `
+    <li><div><div class="t">فاتورة ${esc(r.invoice_no)} · نقطة ${esc(r.pos_no)}</div><div class="s">${when(r.created_at)}</div></div>
+    <div class="center"><div class="pts">${num(r.amount)}</div><span class="pill ${st[r.status][1]}">${st[r.status][0]}</span></div></li>`).join('')
+    || '<li class="s">مفيش لسه</li>';
+  $('#recentRed').innerHTML = (red.data || []).map(r => `
+    <li><div><div class="t">${esc(r.code)}</div><div class="s">${when(r.used_at)}</div></div>
+    <div class="pts">${num(r.value_sar)} ريال · ${r.discount_pct}%</div></li>`).join('')
+    || '<li class="s">مفيش لسه</li>';
+}
+
+sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') showLogin(); });
+start();
+</script>
+</body>
+</html>
