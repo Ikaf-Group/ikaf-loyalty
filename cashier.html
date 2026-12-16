@@ -256,6 +256,7 @@ $('#earnForm').addEventListener('submit', e => {
       <div style="font-size:54px">✓</div>
       ${data.points == null ? '<div class="big" style="font-size:30px">اتسجلت</div><p>فاتورة ' + esc(no) + ' — النقاط هتتحسب من تقرير المبيعات وتنزل للعميل بعد المطابقة.</p>'
         : '<div class="big">' + num(data.points) + ' نقطة</div><p>اتسجلت لفاتورة ' + esc(no) + ' وهتتأكد بعد مطابقة تقرير المبيعات.</p>'}
+      <div class="msg ok">قول للعميل: النقاط هتتفعل وتقدر تستبدلها بعد ${LOYALTY.holdDays || 14} يوم من الفاتورة (بعد فترة الاستبدال والاسترجاع).</div>
       ${data.customer_has_app ? '' : '<div class="msg warn">العميل لسه معندوش التطبيق. خليه يعمل سكان للـQR ويسجّل بنفس رقم الجوال علشان يشوف نقاطه.</div>'}
       <button class="btn" onclick="closeResult()">فاتورة جديدة</button>`);
     resetEarn();
