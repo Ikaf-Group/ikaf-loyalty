@@ -3,92 +3,95 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>نقاط ادلاست</title>
-<meta name="description" content="رصيد نقاطك من محلات ادلاست">
+<title>نقاط ادلاست | Addlast Points</title>
+<meta name="description" content="رصيد نقاطك من معارض ادلاست · Your Addlast points">
 <meta name="theme-color" content="#005a4c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="نقاط ادلاست">
+<meta name="apple-mobile-web-app-title" content="Addlast">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/app.css">
+<style>
+  [dir=ltr] input.ltr{text-align:left}
+  .langbtn{min-width:64px}
+  .ctabs{display:flex;gap:8px;margin:0 0 12px;overflow-x:auto}
+  .ctabs button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .ctabs button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+</style>
 </head>
 <body>
 <header class="top">
   <div class="row">
     <div class="brandbox">
-      <img class="logo" src="assets/brand/logo-white.png" alt="ادلاست ADDLAST">
-      <div class="sub" id="hello">كل 10 ريال = نقطة · كل 10 نقاط = ريال خصم</div>
+      <img class="logo" src="assets/brand/logo-white.png" alt="ADDLAST">
+      <div class="sub" id="hello"></div>
     </div>
-    <button class="btn small light" id="logout" hidden>خروج</button>
+    <div style="display:flex;gap:8px">
+      <button class="btn small light langbtn" id="langBtn">English</button>
+      <button class="btn small light" id="logout" hidden data-t="logout"></button>
+    </div>
   </div>
 </header>
 
 <main class="wrap lift">
 
-  <!-- install hint -->
   <section class="card" id="installCard" hidden>
-    <h2>ضيف التطبيق لشاشتك</h2>
-    <div id="installIOS" hidden>
-      <p style="margin:0">من Safari اضغط زرار المشاركة <b>⬆︎</b> تحت، وبعدين <b>«إضافة إلى الشاشة الرئيسية»</b>، وبعدين <b>«إضافة»</b>.</p>
-    </div>
-    <button class="btn" id="installBtn" hidden>ثبّت التطبيق</button>
-    <button class="btn ghost" id="installClose">بعدين</button>
+    <h2 data-t="installTitle"></h2>
+    <p id="installIOS" hidden style="margin:0" data-t="installIOS"></p>
+    <button class="btn" id="installBtn" hidden data-t="installBtn"></button>
+    <button class="btn ghost" id="installClose" data-t="later"></button>
   </section>
 
-  <!-- auth -->
   <section class="card" id="authCard" hidden>
     <div class="tabs">
-      <button class="on" data-auth="login">دخول</button>
-      <button data-auth="signup">حساب جديد</button>
+      <button class="on" data-auth="login" data-t="login"></button>
+      <button data-auth="signup" data-t="signup"></button>
     </div>
     <form id="authForm" autocomplete="on">
       <div id="signupOnly" hidden>
-        <label for="aName">الاسم</label>
+        <label for="aName" data-t="name"></label>
         <input id="aName" autocomplete="name">
-        <label for="aPhone">رقم الجوال اللي بتديه للكاشير</label>
+        <label for="aPhone" data-t="phoneForCashier"></label>
         <input id="aPhone" type="tel" inputmode="tel" class="ltr" placeholder="05XXXXXXXX" autocomplete="tel">
       </div>
-      <label for="aEmail">الإيميل</label>
+      <label for="aEmail" data-t="email"></label>
       <input id="aEmail" type="email" class="ltr" autocomplete="email" required>
-      <label for="aPass">كلمة السر</label>
+      <label for="aPass" data-t="password"></label>
       <input id="aPass" type="password" class="ltr" autocomplete="current-password" minlength="6" required>
-      <button class="btn" type="submit" id="authBtn">دخول</button>
+      <button class="btn" type="submit" id="authBtn"></button>
       <div id="authMsg" hidden></div>
     </form>
   </section>
 
-  <!-- link phone (accounts created before linking) -->
   <section class="card" id="linkCard" hidden>
-    <h2>اربط حسابك برقم جوالك</h2>
-    <p class="hint" style="margin-top:0">اكتب نفس الرقم اللي بتديه للكاشير في المحل، علشان نقاطك تظهر هنا.</p>
+    <h2 data-t="linkTitle"></h2>
+    <p class="hint" style="margin-top:0" data-t="linkHint"></p>
     <form id="linkForm">
-      <label for="kName">الاسم</label>
+      <label for="kName" data-t="name"></label>
       <input id="kName" autocomplete="name">
-      <label for="kPhone">رقم الجوال</label>
+      <label for="kPhone" data-t="phone"></label>
       <input id="kPhone" type="tel" inputmode="tel" class="ltr" placeholder="05XXXXXXXX" required>
-      <button class="btn" type="submit">اربط</button>
+      <button class="btn" type="submit" data-t="link"></button>
       <div id="linkMsg" hidden></div>
     </form>
   </section>
 
-  <!-- wallet -->
   <section id="wallet" hidden></section>
 
-  <footer class="foot">النقاط الجديدة بتظهر "معلّقة" وبتتأكد خلال يوم بعد مراجعة الفاتورة. النقاط بتنتهي لو مفيش شراء لمدة سنة.</footer>
+  <footer class="foot" data-t="footer"></footer>
 </main>
 
-<!-- redeem code sheet -->
 <div class="overlay" id="codeSheet" hidden>
   <div class="sheet center">
-    <h2 style="margin:0 0 4px">ورّي الكود ده للكاشير</h2>
+    <h2 style="margin:0 0 4px" data-t="showCashier"></h2>
     <div class="hint" id="codeValue"></div>
     <div class="code" id="codeText"></div>
-    <div>صالح لمدة <span class="timer" id="codeTimer">2:00</span></div>
+    <div><span data-t="validFor"></span> <span class="timer" id="codeTimer">2:00</span></div>
     <div id="codeMsg" hidden></div>
-    <button class="btn ghost" id="codeCancel">إلغاء الكود</button>
+    <button class="btn ghost" id="codeCancel" data-t="cancelCode"></button>
   </div>
 </div>
 
@@ -96,16 +99,107 @@
 <script src="assets/config.js"></script>
 <script src="assets/common.js"></script>
 <script>
-let mode = 'login', wallet = null, codeTimer = null, codePoll = null, liveCode = null;
+// ---------- language ----------
+const T = {
+  ar: {
+    tagline: 'كل 10 ريال = نقطة · كل 10 نقاط = ريال خصم', hello: n => 'أهلاً ' + n, yourPoints: 'رصيد نقاطك',
+    logout: 'خروج', installTitle: 'أضف التطبيق إلى شاشتك',
+    installIOS: 'من Safari اضغط زر المشاركة ⬆︎ في الأسفل، ثم «إضافة إلى الشاشة الرئيسية»، ثم «إضافة».',
+    installBtn: 'ثبّت التطبيق', later: 'لاحقاً', login: 'دخول', signup: 'حساب جديد', createAccount: 'إنشاء الحساب',
+    name: 'الاسم', phoneForCashier: 'رقم الجوال الذي تعطيه للكاشير', phone: 'رقم الجوال', email: 'البريد الإلكتروني', password: 'كلمة المرور',
+    linkTitle: 'اربط حسابك برقم جوالك', linkHint: 'اكتب نفس الرقم الذي تعطيه للكاشير في المعرض حتى تظهر نقاطك هنا.', link: 'ربط',
+    footer: 'النقاط الجديدة تظهر "قيد المراجعة" وتتأكد خلال يوم بعد مراجعة الفاتورة. تنتهي النقاط إذا لم يكن هناك شراء لمدة سنة.',
+    showCashier: 'اعرض هذا الكود للكاشير', validFor: 'صالح لمدة', cancelCode: 'إلغاء الكود',
+    available: 'رصيدك المتاح', points: 'نقطة', sarOff: v => `= ${v} ريال خصم`, pendingPill: v => `+${v} نقطة قيد المراجعة`, yourNumber: 'رقمك',
+    redeemTitle: 'استبدل نقاطك', howMany: m => `عدد النقاط (الحد الأدنى ${m})`, allBalance: 'كل الرصيد', makeCode: 'أنشئ كود الخصم',
+    notYet: (m, s) => `يمكنك الاستبدال عندما يصل رصيدك المتاح إلى ${m} نقطة (${s} ريال).`,
+    history: 'آخر العمليات', noHistory: 'لا توجد عمليات بعد. اطلب من الكاشير تسجيل فاتورتك على رقم جوالك.',
+    earn: 'نقاط فاتورة', redeem: 'استبدال', reverse: 'إلغاء فاتورة', expire: 'انتهاء صلاحية', adjust: 'تعديل',
+    st_pending: 'قيد المراجعة', st_confirmed: 'مؤكدة', st_void: 'ملغية', afterReview: 'النقاط بعد المراجعة',
+    codeValue: (p, s) => `${p} نقطة = ${s} ريال خصم`, used: s => `✓ تم خصم ${s} ريال من فاتورتك`,
+    expired: 'انتهى الكود وعادت نقاطك. يمكنك إنشاء كود جديد.', notActive: 'البرنامج غير مفعّل حالياً.',
+    badPhone: 'رقم الجوال يجب أن يكون بالشكل 05XXXXXXXX', shortPass: 'كلمة المرور 6 أحرف أو أرقام على الأقل',
+    checkEmail: 'أرسلنا لك رسالة على البريد، افتحها واضغط تأكيد ثم ادخل من هنا.'
+  },
+  en: {
+    tagline: 'Every 10 SAR = 1 point · Every 10 points = 1 SAR off', hello: n => 'Hello ' + n, yourPoints: 'Your points',
+    logout: 'Log out', installTitle: 'Add the app to your home screen',
+    installIOS: 'In Safari tap the Share button ⬆︎ at the bottom, then "Add to Home Screen", then "Add".',
+    installBtn: 'Install app', later: 'Later', login: 'Log in', signup: 'New account', createAccount: 'Create account',
+    name: 'Name', phoneForCashier: 'Mobile number you give the cashier', phone: 'Mobile number', email: 'Email', password: 'Password',
+    linkTitle: 'Link your account to your mobile', linkHint: 'Enter the same number you give the cashier in store so your points appear here.', link: 'Link',
+    footer: 'New points show as "in review" and are confirmed within a day after the invoice is checked. Points expire after a year without a purchase.',
+    showCashier: 'Show this code to the cashier', validFor: 'Valid for', cancelCode: 'Cancel code',
+    available: 'Available balance', points: 'points', sarOff: v => `= ${v} SAR off`, pendingPill: v => `+${v} points in review`, yourNumber: 'Your number',
+    redeemTitle: 'Redeem your points', howMany: m => `Points to redeem (minimum ${m})`, allBalance: 'All balance', makeCode: 'Get discount code',
+    notYet: (m, s) => `You can redeem once your available balance reaches ${m} points (${s} SAR).`,
+    history: 'Recent activity', noHistory: 'No activity yet. Ask the cashier to register your invoice on your mobile number.',
+    earn: 'Invoice points', redeem: 'Redeemed', reverse: 'Invoice cancelled', expire: 'Expired', adjust: 'Adjustment',
+    st_pending: 'In review', st_confirmed: 'Confirmed', st_void: 'Cancelled', afterReview: 'Points after review',
+    codeValue: (p, s) => `${p} points = ${s} SAR off`, used: s => `✓ ${s} SAR was taken off your invoice`,
+    expired: 'The code expired and your points are back. You can create a new one.', notActive: 'The program is not active right now.',
+    badPhone: 'Mobile number must look like 05XXXXXXXX', shortPass: 'Password must be at least 6 characters',
+    checkEmail: 'We sent you an email. Open it, tap confirm, then log in here.'
+  }
+};
+// database / auth messages shown to customers, in English
+const DB_EN = {
+  'رقم الجوال غير صحيح': 'Invalid mobile number, use the format 05XXXXXXXX',
+  'حسابك مربوط برقم جوال بالفعل': 'Your account is already linked to a mobile number',
+  'الرقم ده مربوط بحساب تاني': 'This number is linked to another account. Please contact customer service',
+  'حسابات الموظفين': 'Staff accounts cannot collect points',
+  'اربط حسابك برقم جوالك الأول': 'Link your account to your mobile number first',
+  'أقل استبدال': 'Below the minimum points to redeem',
+  'رصيدك المتاح': 'Not enough available points',
+  'الإيميل أو كلمة السر غلط': 'Wrong email or password',
+  'لازم تأكد إيميلك': 'Please confirm your email first',
+  'الإيميل ده عنده حساب': 'This email already has an account, please log in',
+  'مفيش اتصال': 'No internet connection, please try again',
+  'محاولات كتير': 'Too many attempts, please wait a minute'
+};
+const DB_AR = {   // our Egyptian-dialect DB messages, in plain Arabic for customers
+  'الرقم ده مربوط بحساب تاني': 'هذا الرقم مرتبط بحساب آخر، تواصل مع خدمة العملاء',
+  'حسابك مربوط برقم جوال بالفعل': 'حسابك مرتبط برقم جوال بالفعل',
+  'حسابات الموظفين': 'حسابات الموظفين لا تجمع نقاط',
+  'اربط حسابك برقم جوالك الأول': 'اربط حسابك برقم جوالك أولاً',
+  'رصيدك المتاح': 'رصيدك المتاح لا يكفي',
+  'الإيميل أو كلمة السر غلط': 'البريد الإلكتروني أو كلمة المرور غير صحيحة',
+  'لازم تأكد إيميلك': 'يجب تأكيد بريدك الإلكتروني أولاً',
+  'الإيميل ده عنده حساب': 'هذا البريد لديه حساب بالفعل، ادخل من «دخول»',
+  'مفيش اتصال': 'لا يوجد اتصال بالإنترنت، حاول مرة أخرى',
+  'محاولات كتير': 'محاولات كثيرة، انتظر دقيقة ثم حاول مرة أخرى'
+};
+let lang = localStorage.getItem('lang') || 'ar';
+let mode = 'login', wallet = null, current = LOYALTY.company, codeTimer = null, codePoll = null, liveCode = null;
+const t = (k, ...a) => { const v = T[lang][k]; return typeof v === 'function' ? v(...a) : v; };
+function errT(e) {
+  const m = errText(e);
+  const map = lang === 'ar' ? DB_AR : DB_EN;
+  const hit = Object.keys(map).find(k => m.includes(k));
+  if (hit) return map[hit];
+  return lang === 'ar' ? m : 'Something went wrong, please try again';
+}
+function applyLang() {
+  document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  $$('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
+  $('#langBtn').textContent = lang === 'ar' ? 'English' : 'العربية';
+  $('#authBtn').textContent = mode === 'signup' ? t('createAccount') : t('login');
+  $('#hello').textContent = wallet ? (wallet.full_name ? t('hello', wallet.full_name) : t('yourPoints')) : t('tagline');
+  if (wallet) renderWallet();
+}
+$('#langBtn').addEventListener('click', () => { lang = lang === 'ar' ? 'en' : 'ar'; localStorage.setItem('lang', lang); applyLang(); });
+
+const fmtWhen = ts => new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SA-u-nu-latn-ca-gregory' : 'en-GB',
+  { timeZone: 'Asia/Riyadh', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(ts));
+const cname = c => lang === 'ar' ? c.name : (c.name_en || c.name);
 
 // ---------- auth ----------
 $$('[data-auth]').forEach(b => b.addEventListener('click', () => {
   mode = b.dataset.auth;
   $$('[data-auth]').forEach(x => x.classList.toggle('on', x === b));
   $('#signupOnly').hidden = mode !== 'signup';
-  $('#authBtn').textContent = mode === 'signup' ? 'اعمل الحساب' : 'دخول';
   $('#aPass').autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
-  showMsg($('#authMsg'));
+  applyLang(); showMsg($('#authMsg'));
 }));
 
 $('#authForm').addEventListener('submit', e => {
@@ -115,34 +209,32 @@ $('#authForm').addEventListener('submit', e => {
     if (mode === 'signup') {
       const phone = toLatin($('#aPhone').value).replace(/\D/g, '');
       const name = $('#aName').value.trim();
-      if (!/^(05\d{8}|5\d{8}|9665\d{8})$/.test(phone)) return showMsg($('#authMsg'), 'رقم الجوال لازم يكون 05XXXXXXXX');
-      if (password.length < 6) return showMsg($('#authMsg'), 'كلمة السر لازم تكون 6 حروف أو أرقام على الأقل');
+      if (!/^(05\d{8}|5\d{8}|9665\d{8})$/.test(phone)) return showMsg($('#authMsg'), t('badPhone'));
+      if (password.length < 6) return showMsg($('#authMsg'), t('shortPass'));
       const { data, error } = await sb.auth.signUp({ email, password,
         options: { data: { phone, full_name: name }, emailRedirectTo: location.origin + location.pathname } });
-      if (error) return showMsg($('#authMsg'), errText(error));
-      if (!data.session) return showMsg($('#authMsg'), 'بعتنالك رسالة على الإيميل، افتحها واضغط تأكيد، وبعدين ادخل من هنا.', 'ok');
+      if (error) return showMsg($('#authMsg'), errT(error));
+      if (!data.session) return showMsg($('#authMsg'), t('checkEmail'), 'ok');
     } else {
       const { error } = await sb.auth.signInWithPassword({ email, password });
-      if (error) return showMsg($('#authMsg'), errText(error));
+      if (error) return showMsg($('#authMsg'), errT(error));
     }
     $('#aPass').value = '';
     load();
   });
 });
-
-$('#logout').addEventListener('click', async () => { await sb.auth.signOut(); showAuth(); });
+$('#logout').addEventListener('click', async () => { await sb.auth.signOut(); wallet = null; showAuth(); });
 
 function showAuth() {
   $('#authCard').hidden = false; $('#wallet').hidden = true; $('#linkCard').hidden = true; $('#logout').hidden = true;
-  $('#hello').textContent = 'كل 10 ريال = نقطة · كل 10 نقاط = ريال خصم';
+  applyLang();
 }
 
-// ---------- link ----------
 $('#linkForm').addEventListener('submit', e => {
   e.preventDefault(); showMsg($('#linkMsg'));
   busy(e.submitter || $('#linkForm .btn'), async () => {
     const { error } = await sb.rpc('customer_link_phone', { p_phone: toLatin($('#kPhone').value), p_full_name: $('#kName').value });
-    if (error) return showMsg($('#linkMsg'), errText(error));
+    if (error) return showMsg($('#linkMsg'), errT(error));
     load();
   });
 });
@@ -154,74 +246,79 @@ async function load() {
   $('#authCard').hidden = true; $('#logout').hidden = false;
 
   let { data, error } = await sb.rpc('get_my_wallet');
-  if (error) { $('#wallet').hidden = false; $('#wallet').innerHTML = `<div class="card"><div class="msg err">${esc(errText(error))}</div></div>`; return; }
+  if (error) { $('#wallet').hidden = false; $('#wallet').innerHTML = `<div class="card"><div class="msg err">${esc(errT(error))}</div></div>`; return; }
 
   if (!data.linked) {
-    // phone typed at sign-up is linked automatically the first time
     const meta = s.session.user.user_metadata || {};
     if (meta.phone) {
       const r = await sb.rpc('customer_link_phone', { p_phone: meta.phone, p_full_name: meta.full_name || '' });
       if (!r.error) ({ data } = await sb.rpc('get_my_wallet'));
-      else { $('#kPhone').value = meta.phone; $('#kName').value = meta.full_name || ''; showMsg($('#linkMsg'), errText(r.error)); }
+      else { $('#kPhone').value = meta.phone; $('#kName').value = meta.full_name || ''; showMsg($('#linkMsg'), errT(r.error)); }
     }
   }
-  if (!data.linked) { $('#linkCard').hidden = false; $('#wallet').hidden = true; return; }
+  if (!data.linked) { $('#linkCard').hidden = false; $('#wallet').hidden = true; applyLang(); return; }
 
   $('#linkCard').hidden = true;
   wallet = data;
-  $('#hello').textContent = data.full_name ? 'أهلًا ' + data.full_name : 'رصيد نقاطك';
-  renderWallet();
+  applyLang();
   maybeInstallHint();
 }
 
-const typeName = { earn: 'نقاط من فاتورة', redeem: 'استبدال', reverse: 'إلغاء فاتورة', expire: 'انتهاء صلاحية', adjust: 'تعديل' };
-const stName = { pending: ['معلّقة', 'pending'], confirmed: ['مؤكدة', 'ok'], void: ['ملغية', 'void'] };
+// the main company always shows; other companies only once the customer has activity there
+function visibleCompanies() {
+  return wallet.companies.filter(c => c.company.code === LOYALTY.company || c.available || c.pending || c.history.length);
+}
 
 function renderWallet() {
-  const c = wallet.companies.find(x => x.company.code === LOYALTY.company) || wallet.companies[0];
-  if (!c) { $('#wallet').innerHTML = '<div class="card">البرنامج لسه مش مفعّل.</div>'; $('#wallet').hidden = false; return; }
+  const list = visibleCompanies();
+  if (!list.length) { $('#wallet').innerHTML = `<div class="card">${t('notActive')}</div>`; $('#wallet').hidden = false; return; }
+  if (!list.find(c => c.company.code === current)) current = list[0].company.code;
+  const c = list.find(x => x.company.code === current);
   const min = c.company.min_redeem_points;
   const canRedeem = c.available >= min;
+  const hist = c.history.filter(h => !(h.status === 'void' && (h.type === 'redeem' || c.history.some(x => x !== h && x.note === h.note && x.status !== 'void'))));
   $('#wallet').innerHTML = `
+    ${list.length > 1 ? `<div class="ctabs">${list.map(x => `<button data-co="${esc(x.company.code)}" class="${x.company.code === current ? 'on' : ''}">${esc(cname(x.company))}</button>`).join('')}</div>` : ''}
     <div class="card center">
-      <div class="hint" style="margin:0">رصيدك المتاح</div>
-      <div class="big">${num(c.available)} <span style="font-size:20px">نقطة</span></div>
-      <div style="font-size:18px;font-weight:700;color:var(--accent)">= ${num(c.available_sar)} ريال خصم</div>
-      ${c.pending > 0 ? `<div style="margin-top:10px"><span class="pill pending">+${num(c.pending)} نقطة معلّقة</span></div>` : ''}
-      <div class="hint">رقمك: <span style="direction:ltr;display:inline-block">0${esc(wallet.phone.slice(3))}</span></div>
+      <div class="hint" style="margin:0">${t('available')}</div>
+      <div class="big">${num(c.available)} <span style="font-size:20px">${t('points')}</span></div>
+      <div style="font-size:18px;font-weight:700;color:var(--accent)">${t('sarOff', num(c.available_sar))}</div>
+      ${c.pending > 0 ? `<div style="margin-top:10px"><span class="pill pending">${t('pendingPill', num(c.pending))}</span></div>` : ''}
+      <div class="hint">${t('yourNumber')}: <span style="direction:ltr;display:inline-block">0${esc(wallet.phone.slice(3))}</span></div>
     </div>
     <div class="card">
-      <h2>استبدل نقاطك</h2>
+      <h2>${t('redeemTitle')}</h2>
       ${canRedeem ? `
-        <label for="rPoints" style="margin-top:0">عدد النقاط (أقل حاجة ${min})</label>
+        <label for="rPoints" style="margin-top:0">${t('howMany', min)}</label>
         <input id="rPoints" inputmode="numeric" class="ltr" value="${min}">
         <div class="chips">
           ${[min, min * 2, min * 5].filter(v => v <= c.available).map(v => `<button type="button" data-p="${v}">${v}</button>`).join('')}
-          <button type="button" data-p="${c.available}">كل الرصيد</button>
+          <button type="button" data-p="${c.available}">${t('allBalance')}</button>
         </div>
         <div class="hint" id="rValue"></div>
-        <button class="btn" id="redeemBtn">طلّع كود الخصم</button>
+        <button class="btn" id="redeemBtn">${t('makeCode')}</button>
         <div id="redeemMsg" hidden></div>`
-      : `<p class="hint" style="margin:0">تقدر تستبدل لما رصيدك المتاح يوصل ${min} نقطة (${num(min / c.company.points_per_sar)} ريال).</p>`}
+      : `<p class="hint" style="margin:0">${t('notYet', min, num(min / c.company.points_per_sar))}</p>`}
     </div>
     <div class="card">
-      <h2>آخر العمليات</h2>
-      <ul class="list">${c.history.filter(h => !(h.status === 'void' && (h.type === 'redeem' || c.history.some(x => x !== h && x.note === h.note && x.status !== 'void')))).map(h => `
-        <li><div><div class="t">${typeName[h.type] || h.type}${h.branch ? ' · ' + esc(h.branch) : ''}</div>
-          <div class="s">${when(h.created_at)} · <span class="pill ${stName[h.status][1]}">${stName[h.status][0]}</span></div></div>
-          ${h.points === 0 && h.status === 'pending' ? '<div class="s">النقاط بعد المراجعة</div>' : `<div class="pts ${h.points > 0 ? 'plus' : 'minus'}">${h.points > 0 ? '+' : ''}${num(h.points)}</div>`}</li>`).join('')
-        || '<li class="s">مفيش عمليات لسه. اطلب من الكاشير يسجّل فاتورتك على رقم جوالك.</li>'}
+      <h2>${t('history')}</h2>
+      <ul class="list">${hist.map(h => `
+        <li><div><div class="t">${t(h.type) || h.type}${h.ref && h.type === 'earn' ? ' ' + esc(h.ref) : ''}${h.branch ? ' · ' + esc(h.branch) : ''}</div>
+          <div class="s">${fmtWhen(h.created_at)} · <span class="pill ${{ pending: 'pending', confirmed: 'ok', void: 'void' }[h.status]}">${t('st_' + h.status)}</span></div></div>
+          ${h.points === 0 && h.status === 'pending' ? `<div class="s">${t('afterReview')}</div>` : `<div class="pts ${h.points > 0 ? 'plus' : 'minus'}">${h.points > 0 ? '+' : ''}${num(h.points)}</div>`}</li>`).join('')
+        || `<li class="s">${t('noHistory')}</li>`}
       </ul>
     </div>`;
   $('#wallet').hidden = false;
 
+  $$('[data-co]').forEach(b => b.addEventListener('click', () => { current = b.dataset.co; renderWallet(); }));
   if (canRedeem) {
-    const upd = () => { const p = parseInt(toLatin($('#rPoints').value)) || 0; $('#rValue').textContent = p ? `= ${num(p / c.company.points_per_sar)} ريال خصم` : ''; };
+    const upd = () => { const p = parseInt(toLatin($('#rPoints').value)) || 0; $('#rValue').textContent = p ? t('sarOff', num(p / c.company.points_per_sar)) : ''; };
     $('#rPoints').addEventListener('input', upd); upd();
     $$('.chips button').forEach(b => b.addEventListener('click', () => { $('#rPoints').value = b.dataset.p; upd(); }));
     $('#redeemBtn').addEventListener('click', () => redeem(c));
   }
-  if (c.active_code) openCode(c.active_code);
+  if (c.active_code && $('#codeSheet').hidden) openCode(c.active_code);
 }
 
 function redeem(c) {
@@ -229,7 +326,7 @@ function redeem(c) {
   const p = parseInt(toLatin($('#rPoints').value)) || 0;
   busy($('#redeemBtn'), async () => {
     const { data, error } = await sb.rpc('customer_create_redemption', { p_company_code: c.company.code, p_points: p });
-    if (error) return showMsg($('#redeemMsg'), errText(error));
+    if (error) return showMsg($('#redeemMsg'), errT(error));
     openCode(data);
   });
 }
@@ -237,7 +334,7 @@ function redeem(c) {
 function openCode(code) {
   liveCode = code;
   $('#codeText').textContent = code.code;
-  $('#codeValue').textContent = `${num(code.points)} نقطة = ${num(code.value_sar)} ريال خصم`;
+  $('#codeValue').textContent = t('codeValue', num(code.points), num(code.value_sar));
   showMsg($('#codeMsg'));
   $('#codeCancel').hidden = false;
   $('#codeSheet').hidden = false;
@@ -252,9 +349,9 @@ function openCode(code) {
   codePoll = setInterval(async () => {
     const { data } = await sb.rpc('get_my_wallet');
     if (!data || !data.linked) return;
-    const c = data.companies.find(x => x.company.code === LOYALTY.company);
+    const c = data.companies.find(x => x.company.code === current);
     if (c && !c.active_code) {
-      const used = c.history.find(h => h.type === 'redeem' && h.note && h.note.includes(liveCode.code) && h.status === 'confirmed');
+      const used = c.history.find(h => h.type === 'redeem' && h.ref === liveCode.code && h.status === 'confirmed');
       wallet = data;
       finishCode(used ? 'used' : 'expired');
     }
@@ -264,11 +361,7 @@ function openCode(code) {
 function finishCode(how) {
   clearInterval(codeTimer); clearInterval(codePoll);
   $('#codeCancel').hidden = true;
-  if (how === 'used') {
-    showMsg($('#codeMsg'), `✓ اتخصم ${num(liveCode.value_sar)} ريال من فاتورتك`, 'ok');
-  } else {
-    showMsg($('#codeMsg'), 'الكود انتهى ونقاطك رجعتلك. تقدر تطلّع كود جديد.', 'warn');
-  }
+  showMsg($('#codeMsg'), how === 'used' ? t('used', num(liveCode.value_sar)) : t('expired'), how === 'used' ? 'ok' : 'warn');
   setTimeout(() => { $('#codeSheet').hidden = true; load(); }, 2600);
 }
 
@@ -293,6 +386,7 @@ $('#installClose').addEventListener('click', () => { localStorage.setItem('insta
 
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 document.addEventListener('visibilitychange', () => { if (!document.hidden && wallet && $('#codeSheet').hidden) load(); });
+applyLang();
 load();
 </script>
 </body>
