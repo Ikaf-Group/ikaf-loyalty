@@ -11,7 +11,7 @@ body{min-height:100vh;-webkit-tap-highlight-color:transparent}
 button,input,select{font:inherit;color:inherit}
 .wrap{max-width:520px;margin:0 auto;padding:0 16px 40px}
 header.top{background:linear-gradient(135deg,#004b3f,var(--brand2));color:#fff;padding:16px 16px 54px;border-bottom:3px solid var(--pulse)}
-header.top .logo{height:34px;display:block}
+header.top .logo{height:34px;width:auto;max-width:180px;object-fit:contain;align-self:flex-start;display:block}
 header.top .brandbox{display:flex;flex-direction:column;gap:6px}
 header.top .row{max-width:520px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
 header.top h1{margin:0;font-size:20px;font-weight:800;letter-spacing:.2px}
