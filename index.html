@@ -20,6 +20,18 @@
   .ctabs{display:flex;gap:8px;margin:0 0 12px;overflow-x:auto}
   .ctabs button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font-weight:700;cursor:pointer;white-space:nowrap}
   .ctabs button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .gifts{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  .gift{display:flex;align-items:center;gap:12px;border:1.5px solid var(--line);border-radius:14px;padding:12px}
+  .gift .ic{width:44px;height:44px;border-radius:12px;background:var(--accent-soft);display:grid;place-items:center;flex:none;font-size:22px}
+  .gift .bd{flex:1;min-width:0}
+  .gift .nm{font-weight:800}
+  .gift .pt{color:var(--accent);font-weight:700;font-size:14px}
+  .gift .bar{height:6px;border-radius:9px;background:#e6ecea;margin-top:6px;overflow:hidden}
+  .gift .bar i{display:block;height:100%;background:var(--pulse);border-radius:9px}
+  .gift .left{font-size:12px;color:var(--muted);margin-top:4px}
+  .gift .btn{width:auto;margin:0;padding:9px 14px;font-size:14px}
+  .gift.locked .ic{filter:grayscale(1);opacity:.6}
+  .welcome{background:var(--accent-soft);color:var(--brand);border-radius:12px;padding:10px 12px;font-weight:700;margin:0 0 6px;text-align:center}
 </style>
 </head>
 <body>
@@ -52,6 +64,7 @@
     </div>
     <form id="authForm" autocomplete="on">
       <div id="signupOnly" hidden>
+        <div class="welcome" id="welcomeLine" hidden></div>
         <label for="aName" data-t="name"></label>
         <input id="aName" autocomplete="name">
         <label for="aPhone" data-t="phoneForCashier"></label>
@@ -119,7 +132,12 @@ const T = {
     codeValue: (p, s) => `${p} نقطة = ${s} ريال خصم`, used: s => `✓ تم خصم ${s} ريال من فاتورتك`,
     expired: 'انتهى الكود وعادت نقاطك. يمكنك إنشاء كود جديد.', notActive: 'البرنامج غير مفعّل حالياً.',
     badPhone: 'رقم الجوال يجب أن يكون بالشكل 05XXXXXXXX', shortPass: 'كلمة المرور 6 أحرف أو أرقام على الأقل',
-    checkEmail: 'أرسلنا لك رسالة على البريد، افتحها واضغط تأكيد ثم ادخل من هنا.'
+    checkEmail: 'أرسلنا لك رسالة على البريد، افتحها واضغط تأكيد ثم ادخل من هنا.',
+    welcomeSignup: n => `🎁 سجّل الآن واحصل على ${n} نقطة هدية ترحيب`,
+    bonus: 'هدية الترحيب', bonusWait: 'تُفعَّل مع أول فاتورة', welcomeWait: n => `🎁 لديك ${n} نقطة هدية ترحيب، تُفعَّل مع أول فاتورة`,
+    tabDiscount: 'خصم', tabGifts: 'هدايا', giftsHint: 'اختر هديتك، ثم اعرض الكود للكاشير واختر المقاس واللون في المعرض.',
+    choose: 'اختر', left: n => `باقي ${n} نقطة`, giftItem: n => 'هدية: ' + n,
+    giftValue: (n, p) => `هدية: ${n} · ${p} نقطة`, giftUsed: n => `✓ استلمت هديتك: ${n}`, noGifts: 'لا توجد هدايا متاحة حالياً.'
   },
   en: {
     tagline: 'Every 10 SAR = 1 point · Every 10 points = 1 SAR off', hello: n => 'Hello ' + n, yourPoints: 'Your points',
@@ -139,7 +157,12 @@ const T = {
     codeValue: (p, s) => `${p} points = ${s} SAR off`, used: s => `✓ ${s} SAR was taken off your invoice`,
     expired: 'The code expired and your points are back. You can create a new one.', notActive: 'The program is not active right now.',
     badPhone: 'Mobile number must look like 05XXXXXXXX', shortPass: 'Password must be at least 6 characters',
-    checkEmail: 'We sent you an email. Open it, tap confirm, then log in here.'
+    checkEmail: 'We sent you an email. Open it, tap confirm, then log in here.',
+    welcomeSignup: n => `🎁 Sign up now and get ${n} welcome points`,
+    bonus: 'Welcome gift', bonusWait: 'Unlocks with your first invoice', welcomeWait: n => `🎁 You have ${n} welcome points, unlocked with your first invoice`,
+    tabDiscount: 'Discount', tabGifts: 'Gifts', giftsHint: 'Pick your gift, show the code to the cashier and choose size and colour in store.',
+    choose: 'Choose', left: n => `${n} points to go`, giftItem: n => 'Gift: ' + n,
+    giftValue: (n, p) => `Gift: ${n} · ${p} points`, giftUsed: n => `✓ You received your gift: ${n}`, noGifts: 'No gifts available right now.'
   }
 };
 // database / auth messages shown to customers, in English
@@ -150,6 +173,7 @@ const DB_EN = {
   'حسابات الموظفين': 'Staff accounts cannot collect points',
   'اربط حسابك برقم جوالك الأول': 'Link your account to your mobile number first',
   'أقل استبدال': 'Below the minimum points to redeem',
+  'الهدية دي مش متاحة': 'This gift is not available right now',
   'رصيدك المتاح': 'Not enough available points',
   'الإيميل أو كلمة السر غلط': 'Wrong email or password',
   'لازم تأكد إيميلك': 'Please confirm your email first',
@@ -163,6 +187,7 @@ const DB_AR = {   // our Egyptian-dialect DB messages, in plain Arabic for custo
   'حسابات الموظفين': 'حسابات الموظفين لا تجمع نقاط',
   'اربط حسابك برقم جوالك الأول': 'اربط حسابك برقم جوالك أولاً',
   'رصيدك المتاح': 'رصيدك المتاح لا يكفي',
+  'الهدية دي مش متاحة': 'هذه الهدية غير متاحة حالياً',
   'الإيميل أو كلمة السر غلط': 'البريد الإلكتروني أو كلمة المرور غير صحيحة',
   'لازم تأكد إيميلك': 'يجب تأكيد بريدك الإلكتروني أولاً',
   'الإيميل ده عنده حساب': 'هذا البريد لديه حساب بالفعل، ادخل من «دخول»',
@@ -170,6 +195,7 @@ const DB_AR = {   // our Egyptian-dialect DB messages, in plain Arabic for custo
   'محاولات كتير': 'محاولات كثيرة، انتظر دقيقة ثم حاول مرة أخرى'
 };
 let lang = localStorage.getItem('lang') || 'ar';
+let rtab = 'discount';
 let mode = 'login', wallet = null, current = LOYALTY.company, codeTimer = null, codePoll = null, liveCode = null;
 const t = (k, ...a) => { const v = T[lang][k]; return typeof v === 'function' ? v(...a) : v; };
 function errT(e) {
@@ -184,6 +210,7 @@ function applyLang() {
   $$('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
   $('#langBtn').textContent = lang === 'ar' ? 'English' : 'العربية';
   $('#authBtn').textContent = mode === 'signup' ? t('createAccount') : t('login');
+  $('#welcomeLine').hidden = !LOYALTY.welcome; if (LOYALTY.welcome) $('#welcomeLine').textContent = t('welcomeSignup', LOYALTY.welcome);
   $('#hello').textContent = wallet ? (wallet.full_name ? t('hello', wallet.full_name) : t('yourPoints')) : t('tagline');
   if (wallet) renderWallet();
 }
@@ -192,6 +219,8 @@ $('#langBtn').addEventListener('click', () => { lang = lang === 'ar' ? 'en' : 'a
 const fmtWhen = ts => new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SA-u-nu-latn-ca-gregory' : 'en-GB',
   { timeZone: 'Asia/Riyadh', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(ts));
 const cname = c => lang === 'ar' ? c.name : (c.name_en || c.name);
+const gname = g => lang === 'ar' ? g.name : (g.name_en || g.name);
+const GIFT_ICON = n => /سكراب|scrub/i.test(n) ? '🩺' : /لاب|coat/i.test(n) ? '🥼' : /بدي|shirt/i.test(n) ? '👕' : /باندانا|bandana/i.test(n) ? '🧣' : '🎁';
 
 // ---------- auth ----------
 $$('[data-auth]').forEach(b => b.addEventListener('click', () => {
@@ -276,6 +305,9 @@ function renderWallet() {
   const c = list.find(x => x.company.code === current);
   const min = c.company.min_redeem_points;
   const canRedeem = c.available >= min;
+  const rewards = c.rewards || [];
+  if (!rewards.length) rtab = 'discount';
+  const welcomeWait = c.history.find(h => h.type === 'bonus' && h.status === 'pending');
   const hist = c.history.filter(h => !(h.status === 'void' && (h.type === 'redeem' || c.history.some(x => x !== h && x.note === h.note && x.status !== 'void'))));
   $('#wallet').innerHTML = `
     ${list.length > 1 ? `<div class="ctabs">${list.map(x => `<button data-co="${esc(x.company.code)}" class="${x.company.code === current ? 'on' : ''}">${esc(cname(x.company))}</button>`).join('')}</div>` : ''}
@@ -284,11 +316,24 @@ function renderWallet() {
       <div class="big">${num(c.available)} <span style="font-size:20px">${t('points')}</span></div>
       <div style="font-size:18px;font-weight:700;color:var(--accent)">${t('sarOff', num(c.available_sar))}</div>
       ${c.pending > 0 ? `<div style="margin-top:10px"><span class="pill pending">${t('pendingPill', num(c.pending))}</span></div>` : ''}
+      ${welcomeWait ? `<div class="welcome" style="margin:10px 0 0">${t('welcomeWait', num(welcomeWait.points))}</div>` : ''}
       <div class="hint">${t('yourNumber')}: <span style="direction:ltr;display:inline-block">0${esc(wallet.phone.slice(3))}</span></div>
     </div>
     <div class="card">
       <h2>${t('redeemTitle')}</h2>
-      ${canRedeem ? `
+      ${rewards.length ? `<div class="tabs" style="margin-bottom:14px">
+        <button data-rt="discount" class="${rtab === 'discount' ? 'on' : ''}">${t('tabDiscount')}</button>
+        <button data-rt="gifts" class="${rtab === 'gifts' ? 'on' : ''}">${t('tabGifts')}</button></div>` : ''}
+      ${rtab === 'gifts' ? `
+        <p class="hint" style="margin-top:0">${t('giftsHint')}</p>
+        <ul class="gifts">${rewards.map(g => {
+          const ok = c.available >= g.points, pct = Math.min(100, Math.round(c.available / g.points * 100));
+          return `<li class="gift ${ok ? '' : 'locked'}"><div class="ic">${GIFT_ICON(g.name + ' ' + g.name_en)}</div>
+            <div class="bd"><div class="nm">${esc(gname(g))}</div><div class="pt">${num(g.points)} ${t('points')}</div>
+              ${ok ? '' : `<div class="bar"><i style="width:${pct}%"></i></div><div class="left">${t('left', num(g.points - c.available))}</div>`}</div>
+            ${ok ? `<button class="btn" data-gift="${esc(g.id)}">${t('choose')}</button>` : ''}</li>`; }).join('') || `<li class="s">${t('noGifts')}</li>`}</ul>
+        <div id="giftMsg" hidden></div>`
+      : canRedeem ? `
         <label for="rPoints" style="margin-top:0">${t('howMany', min)}</label>
         <input id="rPoints" inputmode="numeric" class="ltr" value="${min}">
         <div class="chips">
@@ -303,8 +348,8 @@ function renderWallet() {
     <div class="card">
       <h2>${t('history')}</h2>
       <ul class="list">${hist.map(h => `
-        <li><div><div class="t">${t(h.type) || h.type}${h.ref && h.type === 'earn' ? ' ' + esc(h.ref) : ''}${h.branch ? ' · ' + esc(h.branch) : ''}</div>
-          <div class="s">${fmtWhen(h.created_at)} · <span class="pill ${{ pending: 'pending', confirmed: 'ok', void: 'void' }[h.status]}">${t('st_' + h.status)}</span></div></div>
+        <li><div><div class="t">${h.gift ? esc(t('giftItem', lang === 'ar' ? h.gift : (h.gift_en || h.gift))) : (t(h.type) || h.type)}${h.ref && h.type === 'earn' ? ' ' + esc(h.ref) : ''}${h.branch ? ' · ' + esc(h.branch) : ''}</div>
+          <div class="s">${fmtWhen(h.created_at)} · <span class="pill ${{ pending: 'pending', confirmed: 'ok', void: 'void' }[h.status]}">${h.type === 'bonus' && h.status === 'pending' ? t('bonusWait') : t('st_' + h.status)}</span></div></div>
           ${h.points === 0 && h.status === 'pending' ? `<div class="s">${t('afterReview')}</div>` : `<div class="pts ${h.points > 0 ? 'plus' : 'minus'}">${h.points > 0 ? '+' : ''}${num(h.points)}</div>`}</li>`).join('')
         || `<li class="s">${t('noHistory')}</li>`}
       </ul>
@@ -312,7 +357,14 @@ function renderWallet() {
   $('#wallet').hidden = false;
 
   $$('[data-co]').forEach(b => b.addEventListener('click', () => { current = b.dataset.co; renderWallet(); }));
-  if (canRedeem) {
+  $$('[data-rt]').forEach(b => b.addEventListener('click', () => { rtab = b.dataset.rt; renderWallet(); }));
+  $$('[data-gift]').forEach(b => b.addEventListener('click', () => busy(b, async () => {
+    showMsg($('#giftMsg'));
+    const { data, error } = await sb.rpc('customer_create_gift', { p_reward_id: b.dataset.gift });
+    if (error) return showMsg($('#giftMsg'), errT(error));
+    openCode(data);
+  })));
+  if (canRedeem && rtab === 'discount') {
     const upd = () => { const p = parseInt(toLatin($('#rPoints').value)) || 0; $('#rValue').textContent = p ? t('sarOff', num(p / c.company.points_per_sar)) : ''; };
     $('#rPoints').addEventListener('input', upd); upd();
     $$('.chips button').forEach(b => b.addEventListener('click', () => { $('#rPoints').value = b.dataset.p; upd(); }));
@@ -334,7 +386,9 @@ function redeem(c) {
 function openCode(code) {
   liveCode = code;
   $('#codeText').textContent = code.code;
-  $('#codeValue').textContent = t('codeValue', num(code.points), num(code.value_sar));
+  $('#codeValue').textContent = code.reward_name
+    ? t('giftValue', lang === 'ar' ? code.reward_name : (code.reward_name_en || code.reward_name), num(code.points))
+    : t('codeValue', num(code.points), num(code.value_sar));
   showMsg($('#codeMsg'));
   $('#codeCancel').hidden = false;
   $('#codeSheet').hidden = false;
@@ -361,7 +415,8 @@ function openCode(code) {
 function finishCode(how) {
   clearInterval(codeTimer); clearInterval(codePoll);
   $('#codeCancel').hidden = true;
-  showMsg($('#codeMsg'), how === 'used' ? t('used', num(liveCode.value_sar)) : t('expired'), how === 'used' ? 'ok' : 'warn');
+  const gift = liveCode.reward_name && (lang === 'ar' ? liveCode.reward_name : (liveCode.reward_name_en || liveCode.reward_name));
+  showMsg($('#codeMsg'), how === 'used' ? (gift ? t('giftUsed', gift) : t('used', num(liveCode.value_sar))) : t('expired'), how === 'used' ? 'ok' : 'warn');
   setTimeout(() => { $('#codeSheet').hidden = true; load(); }, 2600);
 }
 

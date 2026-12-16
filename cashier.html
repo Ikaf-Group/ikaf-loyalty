@@ -78,11 +78,25 @@
     <!-- redeem -->
     <section class="card" data-pane="redeem" hidden>
       <form id="checkForm" novalidate>
-        <label for="rCode">كود الاستبدال من موبايل العميل</label>
+        <label for="rCode">كود الاستبدال أو الهدية من موبايل العميل</label>
         <input id="rCode" class="ltr" placeholder="R-XXXXXX" autocomplete="off" autocapitalize="characters" required>
         <button class="btn dark" type="submit">تحقق من الكود</button>
         <div id="checkMsg" hidden></div>
       </form>
+
+      <div id="giftBox" hidden>
+        <div class="msg ok" style="font-size:18px;text-align:center">🎁 هدية: <b id="gName"></b></div>
+        <div class="kv"><span>النقاط</span><b id="gPoints"></b></div>
+        <div class="kv"><span>آخر 3 أرقام من جوال العميل</span><b id="gPhone"></b></div>
+        <div class="hint">اتأكد من العميل إن الأرقام دي من جواله قبل ما تكمّل.</div>
+        <label for="gNote">الهدية اللي اتسلمت (المقاس واللون)</label>
+        <input id="gNote" placeholder="مثلاً: مقاس M كحلي" autocomplete="off">
+        <label for="gNo">رقم المستند على المتكامل (لو فيه)</label>
+        <input id="gNo" inputmode="numeric" class="ltr" placeholder="اختياري" autocomplete="off">
+        <button class="btn" id="giftBtn" type="button">سلّمت الهدية</button>
+        <button class="btn ghost" id="giftCancel" type="button">رجوع</button>
+        <div id="giftMsg" hidden></div>
+      </div>
 
       <div id="useBox" hidden>
         <div class="kv"><span>قيمة الخصم</span><b id="uValue"></b></div>
@@ -264,6 +278,14 @@ $('#checkForm').addEventListener('submit', e => {
     const { data, error } = await sb.rpc('cashier_check_redemption', { p_code: code });
     if (error) return showMsg($('#checkMsg'), errText(error));
     currentCode = data.code;
+    if (data.reward_name) {
+      $('#gName').textContent = data.reward_name;
+      $('#gPoints').textContent = num(data.points);
+      $('#gPhone').textContent = '•••' + data.phone_last3;
+      $('#gNote').value = ''; $('#gNo').value = '';
+      $('#checkForm').hidden = true; $('#giftBox').hidden = false;
+      return;
+    }
     $('#uValue').textContent = num(data.value_sar) + ' ريال';
     $('#uPoints').textContent = num(data.points);
     $('#uPhone').textContent = '•••' + data.phone_last3;
@@ -273,6 +295,27 @@ $('#checkForm').addEventListener('submit', e => {
 });
 $('#useCancel').addEventListener('click', () => {
   currentCode = null; $('#useBox').hidden = true; $('#checkForm').hidden = false; $('#rCode').value = '';
+});
+$('#giftCancel').addEventListener('click', () => {
+  currentCode = null; $('#giftBox').hidden = true; $('#checkForm').hidden = false; $('#rCode').value = '';
+});
+$('#giftBtn').addEventListener('click', () => {
+  showMsg($('#giftMsg'));
+  const note = $('#gNote').value.trim();
+  const docNo = toLatin($('#gNo').value).replace(/\D/g, '');
+  if (!note) return showMsg($('#giftMsg'), 'اكتب الهدية اللي سلّمتها (المقاس واللون)');
+  busy($('#giftBtn'), async () => {
+    const { data, error } = await sb.rpc('cashier_use_gift', { p_code: currentCode, p_note: note, p_invoice_no: docNo || null });
+    if (error) return showMsg($('#giftMsg'), errText(error));
+    showResult(`
+      <div style="font-size:48px">🎁</div>
+      <p style="margin:4px 0">اتسجل تسليم الهدية</p>
+      <div class="big" style="font-size:28px">${esc(data.reward_name)}</div>
+      <div class="hint">${esc(data.note)}${data.invoice_no ? ' · مستند ' + esc(data.invoice_no) : ''}</div>
+      <div class="msg warn">سلّم الهدية للعميل واطلعها من المخزون على المتكامل حسب نظام الشركة.</div>
+      <button class="btn" onclick="closeResult()">تمام</button>`);
+    $('#giftCancel').click();
+  });
 });
 $('#useBtn').addEventListener('click', () => {
   showMsg($('#useMsg'));
@@ -301,14 +344,16 @@ async function loadRecent() {
   const since = new Date(riyadhToday() + 'T00:00:00+03:00').toISOString();
   const [inv, red] = await Promise.all([
     sb.from('invoices').select('invoice_no,pos_no,amount,status,created_at').eq('cashier_id', u.user.id).gte('created_at', since).order('created_at', { ascending: false }).limit(100),
-    sb.from('redemptions').select('code,value_sar,discount_pct,used_at,invoice_no').eq('used_by', u.user.id).gte('used_at', since).order('used_at', { ascending: false }).limit(100)
+    sb.from('redemptions').select('code,value_sar,discount_pct,used_at,invoice_no,reward_name,gift_note').eq('used_by', u.user.id).gte('used_at', since).order('used_at', { ascending: false }).limit(100)
   ]);
   const st = { pending: ['معلّقة', 'pending'], confirmed: ['اتأكدت', 'ok'], rejected: ['اترفضت', 'bad'], reversed: ['اتلغت', 'void'] };
   $('#recentInv').innerHTML = (inv.data || []).map(r => `
     <li><div><div class="t">فاتورة ${esc(r.invoice_no)} · دفتر ${esc(r.pos_no)}</div><div class="s">${when(r.created_at)}</div></div>
     <div class="center"><div class="pts">${r.amount == null ? '—' : num(r.amount)}</div><span class="pill ${st[r.status][1]}">${st[r.status][0]}</span></div></li>`).join('')
     || '<li class="s">مفيش لسه</li>';
-  $('#recentRed').innerHTML = (red.data || []).map(r => `
+  $('#recentRed').innerHTML = (red.data || []).map(r =>
+    r.reward_name ? `<li><div><div class="t">🎁 ${esc(r.reward_name)} · ${esc(r.code)}</div><div class="s">${esc(r.gift_note || '')} · ${when(r.used_at)}</div></div>
+    <div class="pts">هدية</div></li>` : `
     <li><div><div class="t">${esc(r.code)} · فاتورة ${esc(r.invoice_no || '')}</div><div class="s">${when(r.used_at)}</div></div>
     <div class="pts">${num(r.value_sar)} ريال · ${r.discount_pct}%</div></li>`).join('')
     || '<li class="s">مفيش لسه</li>';

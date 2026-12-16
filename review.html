@@ -76,6 +76,7 @@
       <button data-tab="pending">معلّقة</button>
       <button data-tab="fixed">اتعدلت</button>
       <button data-tab="red">استبدالات</button>
+      <button data-tab="gifts">هدايا</button>
       <button data-tab="blocked">ممنوعة</button>
     </div>
     <section class="card"><ul class="list" id="list"></ul></section>
@@ -213,14 +214,16 @@ async function loadStats() {
   const q = st => sb.from('invoices').select('id', { count: 'exact', head: true }).eq('company_id', company.id).eq('status', st).gte('created_at', since);
   const [p, c, r, rf, ru] = await Promise.all([q('pending'), q('confirmed'), q('rejected'),
     sb.from('redemptions').select('id', { count: 'exact', head: true }).eq('company_id', company.id).eq('matched', false),
-    sb.from('redemptions').select('value_sar').eq('company_id', company.id).eq('status', 'used').gte('used_at', since)]);
-  const redSum = (ru.data || []).reduce((s, x) => s + Number(x.value_sar), 0);
+    sb.from('redemptions').select('value_sar,reward_id').eq('company_id', company.id).eq('status', 'used').gte('used_at', since)]);
+  const redSum = (ru.data || []).filter(x => !x.reward_id).reduce((s, x) => s + Number(x.value_sar), 0);
+  const giftN = (ru.data || []).filter(x => x.reward_id).length;
   $('#stats').innerHTML = `
     <div class="stat warn"><div class="n">${num(p.count)}</div><div class="l">فواتير معلّقة</div></div>
     <div class="stat ok"><div class="n">${num(c.count)}</div><div class="l">اتأكدت (30 يوم)</div></div>
     <div class="stat bad"><div class="n">${num(r.count)}</div><div class="l">اترفضت (30 يوم)</div></div>
     <div class="stat bad"><div class="n">${num(rf.count)}</div><div class="l">استبدالات عليها ملاحظة</div></div>
-    <div class="stat"><div class="n">${num(redSum)}</div><div class="l">ريال خصومات (30 يوم)</div></div>`;
+    <div class="stat"><div class="n">${num(redSum)}</div><div class="l">ريال خصومات (30 يوم)</div></div>
+    <div class="stat"><div class="n">${num(giftN)}</div><div class="l">هدايا اتسلمت (30 يوم)</div></div>`;
 }
 
 async function loadList() {
@@ -245,6 +248,13 @@ async function loadList() {
       <li><div><div class="t">${esc(r.code)} · فاتورة ${esc(r.invoice_no || '')} · ${esc(branches[r.branch_id] || '')}</div>
         <div class="s">${when(r.used_at)} · خصم ${num(r.value_sar)} ريال (${r.discount_pct}%)</div>
         <div class="reason">${esc(r.match_note || '')}</div></div></li>`).join('') || '<li class="s">مفيش</li>';
+  } else if (tab === 'gifts') {
+    const { data } = await sb.from('redemptions').select('code,reward_name,gift_note,points,invoice_no,used_at,branch_id')
+      .eq('company_id', company.id).eq('status', 'used').not('reward_id', 'is', null).order('used_at', { ascending: false }).limit(200);
+    L.innerHTML = (data || []).map(r => `
+      <li><div><div class="t">🎁 ${esc(r.reward_name)} · ${esc(branches[r.branch_id] || '')}</div>
+        <div class="s">${when(r.used_at)} · ${esc(r.code)} · ${num(r.points)} نقطة${r.invoice_no ? ' · مستند ' + esc(r.invoice_no) : ''}</div>
+        <div class="reason" style="color:var(--ink)">${esc(r.gift_note || '')}</div></div></li>`).join('') || '<li class="s">مفيش هدايا اتسلمت لسه</li>';
   } else {
     const { data } = await sb.from('audit_log').select('entity_id,data,at').eq('company_id', company.id).eq('action', 'blocked_phone_attempt')
       .order('at', { ascending: false }).limit(200);

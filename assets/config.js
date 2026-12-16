@@ -4,5 +4,5 @@ window.LOYALTY = {
   url: 'https://drhtsnkvbbfsanjqwrrw.supabase.co',
   key: 'sb_publishable_93hSZPzfER86OTwn5MFbMw_VLxFmTTF',
   company: 'ADLAST',
-  brand: 'ادلاست'
+  brand: 'ادلاست', welcome: 100
 };
