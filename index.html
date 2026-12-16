@@ -206,10 +206,10 @@ function renderWallet() {
     </div>
     <div class="card">
       <h2>آخر العمليات</h2>
-      <ul class="list">${c.history.map(h => `
+      <ul class="list">${c.history.filter(h => !(h.status === 'void' && (h.type === 'redeem' || c.history.some(x => x !== h && x.note === h.note && x.status !== 'void')))).map(h => `
         <li><div><div class="t">${typeName[h.type] || h.type}${h.branch ? ' · ' + esc(h.branch) : ''}</div>
           <div class="s">${when(h.created_at)} · <span class="pill ${stName[h.status][1]}">${stName[h.status][0]}</span></div></div>
-          <div class="pts ${h.points > 0 ? 'plus' : 'minus'}">${h.points > 0 ? '+' : ''}${num(h.points)}</div></li>`).join('')
+          ${h.points === 0 && h.status === 'pending' ? '<div class="s">النقاط بعد المراجعة</div>' : `<div class="pts ${h.points > 0 ? 'plus' : 'minus'}">${h.points > 0 ? '+' : ''}${num(h.points)}</div>`}</li>`).join('')
         || '<li class="s">مفيش عمليات لسه. اطلب من الكاشير يسجّل فاتورتك على رقم جوالك.</li>'}
       </ul>
     </div>`;

@@ -61,15 +61,15 @@
         </div>
         <div class="grid2">
           <div>
-            <label for="eAmount">الصافي بعد الضريبة</label>
-            <input id="eAmount" inputmode="decimal" class="ltr" placeholder="680.00" autocomplete="off" required>
+            <label for="eAmount">الصافي بعد الضريبة <span class="hint" style="display:inline">(اختياري)</span></label>
+            <input id="eAmount" inputmode="decimal" class="ltr" placeholder="680.00" autocomplete="off">
           </div>
           <div>
             <label for="eDate">تاريخ الفاتورة</label>
             <input id="eDate" type="date" class="ltr" required>
           </div>
         </div>
-        <div class="hint" id="ePreview">اكتب المبلغ اللي في سطر Net After V.A.T على الفاتورة</div>
+        <div class="hint" id="ePreview">المبلغ اختياري: لو مكتبتوش، النقاط هتتحسب من تقرير المبيعات بكره.</div>
         <button class="btn" type="submit">سجّل النقاط</button>
         <div id="earnMsg" hidden></div>
       </form>
@@ -202,7 +202,7 @@ function previewPoints() {
   const a = amountVal();
   $('#ePreview').textContent = a > 0
     ? `العميل هياخد ${Math.floor(a / 10)} نقطة (معلّقة لحد المطابقة)`
-    : 'اكتب المبلغ اللي في سطر Net After V.A.T على الفاتورة';
+    : 'المبلغ اختياري: لو مكتبتوش، النقاط هتتحسب من تقرير المبيعات بكره.';
 }
 $('#eAmount').addEventListener('input', previewPoints);
 
@@ -216,28 +216,28 @@ $('#earnForm').addEventListener('submit', e => {
   const date = $('#eDate').value;
   if (!/^(05\d{8}|5\d{8}|9665\d{8})$/.test(phone)) return showMsg($('#earnMsg'), 'رقم الجوال لازم يكون 05XXXXXXXX');
   if (!no || !pos) return showMsg($('#earnMsg'), 'اكتب رقم الفاتورة');
-  if (!(amount > 0)) return showMsg($('#earnMsg'), 'اكتب مبلغ الفاتورة');
+  if ($('#eAmount').value.trim() && !(amount > 0)) return showMsg($('#earnMsg'), 'المبلغ مش صحيح');
   if (!date) return showMsg($('#earnMsg'), 'اختار تاريخ الفاتورة');
 
   $('#confirmBody').innerHTML = `
     <div class="kv"><span>جوال العميل</span><b>${esc(phone)}</b></div>
     <div class="kv"><span>رقم الفاتورة</span><b>${esc(no)}</b></div>
     <div class="kv"><span>الدفتر</span><b>${esc(pos)}</b></div>
-    <div class="kv"><span>المبلغ بعد الضريبة</span><b>${num(amount)} ريال</b></div>
+    <div class="kv"><span>المبلغ بعد الضريبة</span><b>${amount > 0 ? num(amount) + ' ريال' : 'من التقرير'}</b></div>
     <div class="kv"><span>التاريخ</span><b>${esc(date)}</b></div>
-    <div class="kv"><span>النقاط</span><b>${Math.floor(amount / 10)}</b></div>
-    <div class="hint">البيانات دي هتتطابق مع تقرير المبيعات، وأي اختلاف بيلغي النقاط ويطلع تنبيه باسم الفرع.</div>`;
+    <div class="kv"><span>النقاط</span><b>${amount > 0 ? Math.floor(amount / 10) : 'بعد المطابقة'}</b></div>
+    <div class="hint">النقاط النهائية بتتحسب من صافي الفاتورة في تقرير المبيعات. لو الفاتورة مش موجودة في التقرير أو مش تبع الفرع، بتتلغي ويطلع تنبيه باسم الفرع.</div>`;
   $('#confirm').hidden = false;
   $('#confirmYes').onclick = () => busy($('#confirmYes'), async () => {
     const { data, error } = await sb.rpc('cashier_register_invoice', {
-      p_phone: phone, p_pos_no: pos, p_invoice_no: no, p_invoice_date: date, p_amount: amount });
+      p_phone: phone, p_pos_no: pos, p_invoice_no: no, p_invoice_date: date, p_amount: amount > 0 ? amount : null });
     $('#confirm').hidden = true;
     if (error) return showMsg($('#earnMsg'), errText(error));
     localStorage.setItem('pos_no', pos);
     showResult(`
       <div style="font-size:54px">✓</div>
-      <div class="big">${num(data.points)} نقطة</div>
-      <p>اتسجلت لفاتورة ${esc(no)} وهتتأكد بعد مطابقة تقرير المبيعات.</p>
+      ${data.points == null ? '<div class="big" style="font-size:30px">اتسجلت</div><p>فاتورة ' + esc(no) + ' — النقاط هتتحسب من تقرير المبيعات وتنزل للعميل بعد المطابقة.</p>'
+        : '<div class="big">' + num(data.points) + ' نقطة</div><p>اتسجلت لفاتورة ' + esc(no) + ' وهتتأكد بعد مطابقة تقرير المبيعات.</p>'}
       ${data.customer_has_app ? '' : '<div class="msg warn">العميل لسه معندوش التطبيق. خليه يعمل سكان للـQR ويسجّل بنفس رقم الجوال علشان يشوف نقاطه.</div>'}
       <button class="btn" onclick="closeResult()">فاتورة جديدة</button>`);
     resetEarn();
@@ -306,7 +306,7 @@ async function loadRecent() {
   const st = { pending: ['معلّقة', 'pending'], confirmed: ['اتأكدت', 'ok'], rejected: ['اترفضت', 'bad'], reversed: ['اتلغت', 'void'] };
   $('#recentInv').innerHTML = (inv.data || []).map(r => `
     <li><div><div class="t">فاتورة ${esc(r.invoice_no)} · دفتر ${esc(r.pos_no)}</div><div class="s">${when(r.created_at)}</div></div>
-    <div class="center"><div class="pts">${num(r.amount)}</div><span class="pill ${st[r.status][1]}">${st[r.status][0]}</span></div></li>`).join('')
+    <div class="center"><div class="pts">${r.amount == null ? '—' : num(r.amount)}</div><span class="pill ${st[r.status][1]}">${st[r.status][0]}</span></div></li>`).join('')
     || '<li class="s">مفيش لسه</li>';
   $('#recentRed').innerHTML = (red.data || []).map(r => `
     <li><div><div class="t">${esc(r.code)} · فاتورة ${esc(r.invoice_no || '')}</div><div class="s">${when(r.used_at)}</div></div>
