@@ -14,7 +14,7 @@
 <header class="top">
   <div class="row">
     <div class="brandbox">
-      <img class="logo" src="assets/brand/logo-white.png" alt="ادلاست ADDLAST">
+      <span class="logo-anim" role="img" aria-label="ADDLAST"><img class="ll" src="assets/brand/logo-letters.png" alt=""><img class="lp" src="assets/brand/logo-pulse.png" alt=""></span>
       <h1 style="font-size:17px">شاشة الكاشير</h1>
       <div class="sub" id="who">برنامج نقاط ادلاست</div>
     </div>
@@ -316,6 +316,12 @@ async function loadRecent() {
 
 sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') showLogin(); });
 start();
+</script>
+<script>
+// start the logo animation once both layers are loaded, so the pulse never draws over an empty header
+(function(){var a=document.querySelector('.logo-anim');if(!a)return;var imgs=a.querySelectorAll('img'),n=0;
+function go(){if(++n>=imgs.length)requestAnimationFrame(function(){a.classList.add('go')});}
+imgs.forEach(function(i){i.complete?go():(i.addEventListener('load',go),i.addEventListener('error',go));});})();
 </script>
 </body>
 </html>
