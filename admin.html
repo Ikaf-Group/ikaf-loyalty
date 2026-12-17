@@ -303,6 +303,7 @@ async function openCustomer() {
       <div><button class="btn" id="aGo" style="margin:0">سجّل التعديل</button></div>
     </div>
     <button class="btn ${c.frozen ? '' : 'ghost'}" id="fGo" style="margin-top:10px">${c.frozen ? 'فك إيقاف الحساب' : 'إيقاف الحساب مؤقتاً'}</button>
+    ${c.has_app ? '<button class="btn ghost" id="pwGo" style="margin-top:10px">كلمة سر جديدة للعميل (لو نسيها)</button>' : ''}
     <div id="aMsg" hidden></div>
     <h3 style="margin:16px 0 6px;font-size:15px">الفواتير</h3>
     <div class="tscroll"><table class="t"><thead><tr><th>فاتورة</th><th>التاريخ</th><th>الفرع</th><th>المبلغ</th><th>الحالة</th></tr></thead><tbody>
@@ -320,6 +321,7 @@ async function openCustomer() {
     if (error) return showMsg($('#aMsg'), errText(error));
     openCustomer();
   });
+  if ($('#pwGo')) $('#pwGo').onclick = () => newPassword({ p_email: null, p_phone: c.phone }, phone0(c.phone));
   $('#fGo').onclick = async () => {
     let reason = null;
     if (!c.frozen) { reason = prompt('سبب الإيقاف (هيتسجل في السجل):'); if (!reason) return; }
@@ -327,6 +329,19 @@ async function openCustomer() {
     if (error) return showMsg($('#aMsg'), errText(error));
     openCustomer();
   };
+}
+
+// ---------- passwords ----------
+async function newPassword(target, label) {
+  const p1 = prompt(`كلمة السر الجديدة لـ ${label}\n(8 حروف أو أرقام على الأقل، وقولهاله بنفسك)`);
+  if (p1 === null) return;
+  if (p1.length < 8) return alert('كلمة السر لازم 8 حروف أو أرقام على الأقل');
+  const p2 = prompt('اكتبها تاني للتأكيد');
+  if (p2 === null) return;
+  if (p1 !== p2) return alert('الكلمتين مش زي بعض، جرّب تاني');
+  const { error } = await sb.rpc('admin_set_password', { p_company_code: company.code, ...target, p_password: p1 });
+  if (error) return alert(errText(error));
+  alert(`اتغيرت ✓\n${label} يقدر يدخل بكلمة السر الجديدة دلوقتي، وأي جهاز كان فاتح بالقديمة هيخرج.`);
 }
 
 // ---------- gifts ----------
@@ -420,12 +435,13 @@ async function renderStaff() {
     ${data.staff.map(s => `<tr><td>${esc(s.name || '')}<div class="hint2 ltr">${esc(s.email)}</div></td><td>${ROLE[s.role] || s.role}</td><td>${esc(s.branch || '—')}</td>
       <td class="hint2">${s.last_sign_in ? when(s.last_sign_in) : 'لسه ما دخلش'}</td>
       <td><span class="pillx ${s.active ? 'on' : 'off'}">${s.active ? 'شغال' : 'موقوف'}</span></td>
-      <td>${['company_admin', 'super_admin'].includes(s.role) ? '' : `<button class="btn ghost mini" data-edit="${esc(s.email)}">تعديل</button>`}</td></tr>`).join('')}
+      <td style="white-space:nowrap">${['company_admin', 'super_admin'].includes(s.role) ? '' : `<button class="btn ghost mini" data-edit="${esc(s.email)}">تعديل</button>
+        <button class="btn ghost mini" data-pw="${esc(s.email)}">كلمة سر جديدة</button>`}</td></tr>`).join('')}
     </tbody></table></div>
   </section>
   <section class="card">
     <h2 id="sTitle">إضافة موظف</h2>
-    <p class="hint2" style="margin-top:0">اعمل الإيميل وكلمة السر الأول من Supabase (Authentication → Add user)، وبعدين اربطه هنا بالدور والفرع.</p>
+    <p class="hint2" style="margin-top:0">اعمل الإيميل وكلمة السر الأول من Supabase (Authentication → Add user)، وبعدين اربطه هنا بالدور والفرع. لو موظف نسي كلمة السر، دوس "كلمة سر جديدة" جنب اسمه في الجدول.</p>
     <div class="grid3">
       <div><label for="sEmail">الإيميل</label><input id="sEmail" class="ltr" type="email"></div>
       <div><label for="sName">الاسم</label><input id="sName"></div>
@@ -436,6 +452,7 @@ async function renderStaff() {
     <button class="btn" id="sSave">حفظ</button><div id="sMsg" hidden></div>
     <p class="hint2">إيقاف الحساب بيمنعه يدخل شاشة الكاشير أو المراجعة فوراً، وكل عملياته القديمة بتفضل في السجل.</p>
   </section>`;
+  $$('[data-pw]').forEach(b => b.onclick = () => newPassword({ p_email: b.dataset.pw, p_phone: null }, b.dataset.pw));
   $$('[data-edit]').forEach(b => b.onclick = () => {
     const s = data.staff.find(x => x.email === b.dataset.edit);
     $('#sTitle').textContent = 'تعديل ' + s.email;
@@ -456,12 +473,12 @@ const ACT = {
   redemption_used: 'خصم اتنفذ', gift_issued: 'كود هدية اتطلع', gift_given: 'هدية اتسلمت', return_registered: 'مرتجع من الكاشير', return_linked: 'مرتجع ربطه المراجع',
   report_uploaded: 'تقرير اترفع', blocked_phone_attempt: 'محاولة برقم ممنوع', points_adjusted: 'تعديل نقاط من الإدارة', customer_frozen: 'إيقاف عميل',
   customer_unfrozen: 'فك إيقاف عميل', rules_updated: 'تغيير القواعد', reward_saved: 'تعديل هدية', phone_blocked: 'رقم اتمنع', phone_unblocked: 'رقم اتشال من الممنوعين',
-  staff_saved: 'تعديل موظف', data_reset: 'تصفير البيانات'
+  staff_saved: 'تعديل موظف', data_reset: 'تصفير البيانات', password_reset: 'تغيير كلمة سر'
 };
 async function renderLog() {
   const { data, error } = await sb.rpc('admin_audit', { p_company_code: company.code, p_limit: 300 });
   if (error) throw error;
-  const brief = d => { if (!d) return ''; const k = ['invoice_no', 'code', 'points', 'amount', 'value', 'reward', 'reason', 'phone', 'email', 'role', 'return_no'];
+  const brief = d => { if (!d) return ''; const k = ['invoice_no', 'code', 'points', 'amount', 'value', 'reward', 'reason', 'phone', 'email', 'role', 'return_no', 'who'];
     return k.filter(x => d[x] != null && typeof d[x] !== 'object').map(x => esc(String(d[x]))).join(' · '); };
   P.innerHTML = `<section class="card"><h2>سجل كل العمليات</h2>
     <div class="tscroll"><table class="t"><thead><tr><th>الوقت</th><th>العملية</th><th>مين</th><th>تفاصيل</th></tr></thead><tbody>
