@@ -33,3 +33,6 @@ grant execute on function public.admin_set_password(text, text, text, text) to a
 
 -- Staff may change their own password after logging in (screens check the current one first).
 -- Turning a staff account off also signs out its open sessions (patched into admin_set_staff).
+-- Applied as "password_change_log": trigger on auth.users logs 'password_changed_self' for staff;
+-- admin_set_password sets loyalty.admin_reset so its own change is logged once as 'password_reset';
+-- admin_staff returns last_pw {at, by: admin|self}.
