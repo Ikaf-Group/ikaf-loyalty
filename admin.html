@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>أدمن برنامج النقاط</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#005a4c">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css?v=7">
+<style>
+  .wrap{max-width:980px}
+  header.top .row{max-width:980px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+  .stat{background:var(--bg);border-radius:12px;padding:12px}
+  .stat .n{font-size:26px;font-weight:800;color:var(--ink)}
+  .stat .l{font-size:13px;color:var(--ink2)}
+  .stat.big{grid-column:span 2;background:var(--accent-soft)}
+  .stat.big .n{font-size:40px;color:var(--brand)}
+  .stat.red .n{color:var(--pulse)}
+  .atabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
+  .atabs button{flex:none;border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:8px 14px;font:inherit;font-weight:700;color:var(--ink2);cursor:pointer}
+  .atabs button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+  .range{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+  .range > div{flex:1;min-width:130px}
+  .range select,.range input{margin:0}
+  .split{height:12px;border-radius:99px;background:#e6ecea;overflow:hidden;display:flex;margin-top:6px}
+  .split i{display:block;height:100%;background:var(--brand)}
+  table.t{width:100%;border-collapse:collapse;font-size:14px}
+  table.t th{background:var(--bg);text-align:right;padding:8px;font-weight:800;color:var(--ink2);white-space:nowrap}
+  table.t td{padding:8px;border-top:1px solid var(--line);vertical-align:top}
+  .tscroll{overflow-x:auto}
+  .days{display:flex;align-items:flex-end;gap:3px;height:120px;margin-top:8px;direction:ltr}
+  .days div{flex:1;min-width:4px;background:#d5e6e1;border-radius:4px 4px 0 0;position:relative}
+  .days div i{position:absolute;bottom:0;left:0;right:0;background:var(--brand);border-radius:4px 4px 0 0}
+  .legend{display:flex;gap:14px;font-size:12px;color:var(--ink2);margin-top:6px}
+  .legend b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-left:4px;vertical-align:middle}
+  .mini{width:auto;display:inline-block;margin:0;padding:7px 12px;font-size:13px}
+  .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .grid3 label{margin-top:0}
+  .pillx{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:700;background:var(--bg)}
+  .pillx.off{background:var(--bad-soft);color:var(--bad)} .pillx.on{background:var(--accent-soft);color:var(--brand)}
+  .hint2{font-size:13px;color:var(--ink2)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="row">
+    <div class="brandbox">
+      <span class="logo-anim" role="img" aria-label="ADDLAST"><img class="ll" src="assets/brand/logo-letters.png" alt=""><img class="lp" src="assets/brand/logo-pulse.png" alt=""></span>
+      <h1 style="font-size:17px">أدمن برنامج النقاط</h1>
+      <div class="sub" id="who">إكاف</div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <a class="btn small light" href="review.html" id="toReview" hidden style="text-decoration:none">صفحة المراجعة</a>
+      <button class="btn small light" id="logout" hidden>خروج</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap lift">
+  <section class="card" id="loginCard" hidden>
+    <h2>دخول الأدمن</h2>
+    <form id="loginForm">
+      <label for="lEmail">اسم المستخدم</label>
+      <input id="lEmail" type="email" class="ltr" autocomplete="username" required>
+      <label for="lPass">كلمة السر</label>
+      <input id="lPass" type="password" class="ltr" autocomplete="current-password" required>
+      <button class="btn dark" type="submit">دخول</button>
+      <div id="loginMsg" hidden></div>
+    </form>
+  </section>
+
+  <section id="app" hidden>
+    <div class="atabs" id="tabs">
+      <button class="on" data-t="dash">لوحة التحكم</button>
+      <button data-t="cust">العملاء</button>
+      <button data-t="cash">الكاشيرات</button>
+      <button data-t="gifts">الهدايا</button>
+      <button data-t="rules">الإعدادات</button>
+      <button data-t="staff">الموظفين</button>
+      <button data-t="log">السجل</button>
+    </div>
+
+    <section class="card" id="rangeCard">
+      <div class="range">
+        <div><label for="rPreset">الفترة</label>
+          <select id="rPreset">
+            <option value="month">الشهر ده</option>
+            <option value="30">آخر 30 يوم</option>
+            <option value="prev">الشهر اللي فات</option>
+            <option value="year">السنة دي</option>
+            <option value="custom">من - إلى</option>
+          </select></div>
+        <div><label for="rFrom">من</label><input id="rFrom" type="date" class="ltr"></div>
+        <div><label for="rTo">إلى</label><input id="rTo" type="date" class="ltr"></div>
+      </div>
+    </section>
+
+    <div id="pane"></div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="assets/config.js"></script>
+<script src="assets/common.js"></script>
+<script>
+let company = null, tab = 'dash', dash = null;
+const P = $('#pane');
+const pct = (a, b) => b ? Math.round(a / b * 1000) / 10 : 0;
+const ROLE = { cashier: 'كاشير', branch_manager: 'مشرف فرع', auditor: 'مراجع', company_admin: 'أدمن', super_admin: 'أدمن المجموعة' };
+const phone0 = p => p ? '0' + String(p).replace(/^966/, '') : '';
+
+// ---------- login ----------
+async function start() {
+  const { data } = await sb.auth.getSession();
+  if (!data.session) return showLogin();
+  const { data: p } = await sb.rpc('my_staff_profile');
+  if (!p || !['company_admin', 'super_admin'].includes(p.role)) {
+    await sb.auth.signOut(); showLogin();
+    return showMsg($('#loginMsg'), 'الحساب ده مش حساب أدمن.');
+  }
+  company = p.company;
+  $('#who').textContent = 'شركة ' + company.name;
+  $('#loginCard').hidden = true; $('#app').hidden = false; $('#logout').hidden = false; $('#toReview').hidden = false;
+  setPreset('month'); load();
+}
+function showLogin() { $('#app').hidden = true; $('#logout').hidden = true; $('#toReview').hidden = true; $('#loginCard').hidden = false; }
+$('#loginForm').addEventListener('submit', e => {
+  e.preventDefault(); showMsg($('#loginMsg'));
+  busy(e.submitter || $('#loginForm .btn'), async () => {
+    const { error } = await sb.auth.signInWithPassword({ email: $('#lEmail').value.trim(), password: $('#lPass').value });
+    if (error) return showMsg($('#loginMsg'), errText(error));
+    $('#lPass').value = ''; start();
+  });
+});
+$('#logout').addEventListener('click', async () => { await sb.auth.signOut(); showLogin(); });
+
+// ---------- range ----------
+function setPreset(v) {
+  const t = riyadhToday(); let f = t;
+  if (v === 'month') f = t.slice(0, 8) + '01';
+  if (v === '30') f = riyadhToday(-29);
+  if (v === 'year') f = t.slice(0, 5) + '01-01';
+  if (v === 'prev') {
+    const d = new Date(t.slice(0, 8) + '01T00:00:00Z'); d.setUTCDate(0);
+    const to = d.toISOString().slice(0, 10); $('#rTo').value = to; $('#rFrom').value = to.slice(0, 8) + '01'; return;
+  }
+  if (v !== 'custom') { $('#rFrom').value = f; $('#rTo').value = t; }
+}
+$('#rPreset').addEventListener('change', e => { setPreset(e.target.value); if (e.target.value !== 'custom') load(); });
+['#rFrom', '#rTo'].forEach(s => $(s).addEventListener('change', () => { $('#rPreset').value = 'custom'; load(); }));
+
+$$('#tabs button').forEach(b => b.addEventListener('click', () => {
+  tab = b.dataset.t; $$('#tabs button').forEach(x => x.classList.toggle('on', x === b)); load();
+}));
+
+function exportXlsx(name, rows) {
+  const ws = XLSX.utils.json_to_sheet(rows); ws['!views'] = [{ RTL: true }];
+  const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
+  XLSX.utils.book_append_sheet(wb, ws, name.slice(0, 30));
+  XLSX.writeFile(wb, `${name} ${$('#rFrom').value} ${$('#rTo').value}.xlsx`);
+}
+const xbtn = id => `<button class="btn ghost mini" id="${id}">تصدير إكسل</button>`;
+
+async function load() {
+  $('#rangeCard').hidden = !['dash', 'cust', 'cash'].includes(tab);
+  P.innerHTML = '<section class="card"><p class="hint2">جاري التحميل…</p></section>';
+  try {
+    if (['dash', 'cust', 'cash'].includes(tab)) {
+      const { data, error } = await sb.rpc('admin_dashboard', { p_company_code: company.code, p_from: $('#rFrom').value, p_to: $('#rTo').value });
+      if (error) throw error; dash = data;
+    }
+    ({ dash: renderDash, cust: renderCust, cash: renderCash, gifts: renderGifts, rules: renderRules, staff: renderStaff, log: renderLog })[tab]();
+  } catch (e) { P.innerHTML = `<section class="card"><div class="msg err">${esc(errText(e))}</div></section>`; }
+}
+
+// ---------- dashboard ----------
+function renderDash() {
+  const d = dash, c = d.coverage, L = d.liability, A = d.activity, C = d.customers;
+  const sar = p => num(Math.round(p / L.points_per_sar * 100) / 100);
+  const maxDay = Math.max(1, ...d.by_day.map(x => x.invoices));
+  P.innerHTML = `
+  <section class="card">
+    <h2>المبيعات اللي أصحابها مشتركين</h2>
+    ${c.invoices ? '' : `<div class="msg warn">مفيش تقرير مبيعات مرفوع للفترة دي${d.last_upload ? ' (آخر تقرير لحد ' + esc(d.last_upload) + ')' : ''}.</div>`}
+    <div class="stats">
+      <div class="stat big"><div class="n">${pct(c.linked, c.invoices)}%</div><div class="l">من الفواتير عليها رقم عميل مشترك (${num(c.linked)} من ${num(c.invoices)} فاتورة)</div>
+        <div class="split"><i style="width:${pct(c.linked, c.invoices)}%"></i></div></div>
+      <div class="stat big"><div class="n">${pct(c.linked_amount, c.amount)}%</div><div class="l">من قيمة المبيعات لعملاء مشتركين (${num(c.linked_amount)} من ${num(c.amount)} ريال)</div>
+        <div class="split"><i style="width:${pct(c.linked_amount, c.amount)}%"></i></div></div>
+      <div class="stat red"><div class="n">${num(c.invoices - c.linked)}</div><div class="l">فاتورة من غير رقم مشترك</div></div>
+      <div class="stat red"><div class="n">${num(c.amount - c.linked_amount)}</div><div class="l">ريال مبيعات لعملاء مش مشتركين</div></div>
+    </div>
+    <div class="tscroll" style="margin-top:14px"><table class="t"><thead><tr><th>الفرع</th><th>فواتير التقرير</th><th>مشتركين</th><th>النسبة</th><th>المبيعات</th><th>قيمة المشتركين</th><th>النسبة</th></tr></thead><tbody>
+      ${d.by_branch.map(b => `<tr><td>${esc(b.branch)}</td><td>${num(b.invoices)}</td><td>${num(b.linked)}</td><td><b>${pct(b.linked, b.invoices)}%</b></td>
+        <td>${num(b.amount)}</td><td>${num(b.linked_amount)}</td><td><b>${pct(b.linked_amount, b.amount)}%</b></td></tr>`).join('') || '<tr><td colspan="7" class="hint2">مفيش</td></tr>'}
+    </tbody></table></div>
+    ${d.by_day.length ? `<h3 style="margin:16px 0 0;font-size:15px">كل يوم</h3>
+      <div class="days">${d.by_day.map(x => `<div title="${esc(x.day)}: ${x.linked} من ${x.invoices}" style="height:${x.invoices / maxDay * 100}%"><i style="height:${pct(x.linked, x.invoices)}%"></i></div>`).join('')}</div>
+      <div class="legend"><span><b style="background:var(--brand)"></b>مشتركين</span><span><b style="background:#d5e6e1"></b>مش مشتركين</span></div>` : ''}
+    <div style="margin-top:12px">${xbtn('xCov')}</div>
+  </section>
+
+  <section class="card">
+    <h2>العملاء</h2>
+    <div class="stats">
+      <div class="stat"><div class="n">${num(C.total)}</div><div class="l">عميل في البرنامج</div></div>
+      <div class="stat"><div class="n">${num(C.new)}</div><div class="l">عميل جديد في الفترة</div></div>
+      <div class="stat"><div class="n">${num(C.with_app)}</div><div class="l">سجّلوا في التطبيق</div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>النقاط اللي على الشركة</h2>
+    <div class="stats">
+      <div class="stat"><div class="n">${sar(L.available)}</div><div class="l">ريال نقاط متاحة للاستبدال (${num(L.available)} نقطة)</div></div>
+      <div class="stat"><div class="n">${sar(L.held)}</div><div class="l">ريال مستنية فترة الاسترجاع (${num(L.held)} نقطة)</div></div>
+      <div class="stat"><div class="n">${sar(L.pending)}</div><div class="l">ريال قيد المراجعة (${num(L.pending)} نقطة)</div></div>
+    </div>
+    <h3 style="margin:16px 0 8px;font-size:15px">في الفترة</h3>
+    <div class="stats">
+      <div class="stat"><div class="n">${num(A.discount_sar)}</div><div class="l">ريال خصومات (${num(A.discounts)} مرة)</div></div>
+      <div class="stat"><div class="n">${num(A.gifts)}</div><div class="l">هدية اتسلمت (${num(A.gift_points)} نقطة)</div></div>
+      <div class="stat"><div class="n">${num(A.returns)}</div><div class="l">مرتجع (${num(A.return_points)} نقطة اتخصمت)</div></div>
+    </div>
+  </section>`;
+  $('#xCov').onclick = () => exportXlsx('تغطية المبيعات', [
+    ...d.by_branch.map(b => ({ 'الفرع': b.branch, 'فواتير التقرير': b.invoices, 'فواتير مشتركين': b.linked, 'نسبة الفواتير %': pct(b.linked, b.invoices),
+      'المبيعات': +b.amount, 'مبيعات المشتركين': +b.linked_amount, 'نسبة القيمة %': pct(b.linked_amount, b.amount) })),
+    {}, ...d.by_day.map(x => ({ 'اليوم': x.day, 'فواتير التقرير': x.invoices, 'فواتير مشتركين': x.linked, 'نسبة الفواتير %': pct(x.linked, x.invoices),
+      'المبيعات': +x.amount, 'مبيعات المشتركين': +x.linked_amount }))]);
+}
+
+// ---------- cashiers ----------
+function renderCash() {
+  const rows = dash.cashiers;
+  P.innerHTML = `<section class="card">
+    <h2>أداء الكاشيرات</h2>
+    <p class="hint2" style="margin-top:0">نسبة التسجيل = الفواتير اللي سجّلها الكاشير ÷ فواتير فرعه في تقرير المبيعات للفترة. النسبة القليلة معناها فواتير كتير بتعدي من غير ما تتسجل.</p>
+    <div class="tscroll"><table class="t"><thead><tr><th>الحساب</th><th>الفرع</th><th>سجّل</th><th>فواتير الفرع</th><th>نسبة التسجيل</th><th>اتأكدت</th><th>اترفضت</th><th>المبلغ</th></tr></thead><tbody>
+    ${rows.map(r => `<tr><td>${esc(r.name || r.email)}<div class="hint2 ltr">${esc(r.email || '')}</div></td><td>${esc(r.branch || '')}</td><td>${num(r.registered)}</td>
+      <td>${num(r.branch_sales)}</td><td><b style="color:${pct(r.registered, r.branch_sales) < 30 ? 'var(--pulse)' : 'var(--brand)'}">${r.branch_sales ? pct(r.registered, r.branch_sales) + '%' : '—'}</b></td>
+      <td>${num(r.confirmed)}</td><td style="color:${r.rejected ? 'var(--pulse)' : 'inherit'}">${num(r.rejected)}</td><td>${num(r.amount)}</td></tr>`).join('') || '<tr><td colspan="8" class="hint2">مفيش فواتير متسجلة في الفترة</td></tr>'}
+    </tbody></table></div>
+    <div style="margin-top:12px">${xbtn('xCash')}</div></section>`;
+  $('#xCash').onclick = () => exportXlsx('أداء الكاشيرات', rows.map(r => ({ 'الحساب': r.email, 'الاسم': r.name, 'الفرع': r.branch, 'سجّل': r.registered,
+    'فواتير الفرع': r.branch_sales, 'نسبة التسجيل %': pct(r.registered, r.branch_sales), 'اتأكدت': r.confirmed, 'اترفضت': r.rejected, 'المبلغ': +r.amount })));
+}
+
+// ---------- customers ----------
+function renderCust() {
+  const C = dash.customers;
+  P.innerHTML = `
+  <section class="card">
+    <h2>دوّر على عميل</h2>
+    <form id="cForm" class="range"><div><label for="cPhone">رقم الجوال</label><input id="cPhone" inputmode="tel" class="ltr" placeholder="05xxxxxxxx"></div>
+      <div style="flex:0"><button class="btn mini" type="submit" style="padding:12px 18px">بحث</button></div></form>
+    <div id="cMsg" hidden></div>
+    <div id="cBox"></div>
+  </section>
+  <section class="card">
+    <h2>أكتر العملاء شراء في الفترة</h2>
+    <div class="tscroll"><table class="t"><thead><tr><th>العميل</th><th>الجوال</th><th>فواتير</th><th>المبلغ</th></tr></thead><tbody>
+    ${C.top.map(r => `<tr><td>${esc(r.name || '')}</td><td class="ltr"><a href="#" data-ph="${esc(r.phone)}">${esc(phone0(r.phone))}</a></td><td>${num(r.invoices)}</td><td>${num(r.amount)}</td></tr>`).join('') || '<tr><td colspan="4" class="hint2">مفيش</td></tr>'}
+    </tbody></table></div><div style="margin-top:12px">${xbtn('xTop')}</div>
+  </section>
+  <section class="card">
+    <h2>عملاء بطّلوا ييجوا (آخر شراء من أكتر من 60 يوم)</h2>
+    <div class="tscroll"><table class="t"><thead><tr><th>العميل</th><th>الجوال</th><th>آخر فاتورة</th><th>إجمالي مشترياته</th></tr></thead><tbody>
+    ${C.inactive.map(r => `<tr><td>${esc(r.name || '')}</td><td class="ltr"><a href="#" data-ph="${esc(r.phone)}">${esc(phone0(r.phone))}</a></td><td>${esc(r.last)}</td><td>${num(r.amount)}</td></tr>`).join('') || '<tr><td colspan="4" class="hint2">مفيش</td></tr>'}
+    </tbody></table></div><div style="margin-top:12px">${xbtn('xIn')}</div>
+  </section>`;
+  $('#xTop').onclick = () => exportXlsx('أكتر العملاء شراء', C.top.map(r => ({ 'العميل': r.name, 'الجوال': phone0(r.phone), 'فواتير': r.invoices, 'المبلغ': +r.amount })));
+  $('#xIn').onclick = () => exportXlsx('عملاء بطلوا ييجوا', C.inactive.map(r => ({ 'العميل': r.name, 'الجوال': phone0(r.phone), 'آخر فاتورة': r.last, 'إجمالي المشتريات': +r.amount })));
+  $$('[data-ph]').forEach(a => a.onclick = e => { e.preventDefault(); $('#cPhone').value = phone0(a.dataset.ph); openCustomer(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  $('#cForm').addEventListener('submit', e => { e.preventDefault(); openCustomer(); });
+}
+
+const TYPE = { earn: 'نقاط فاتورة', redeem: 'استبدال', reverse: 'مرتجع', expire: 'انتهاء', adjust: 'تعديل', bonus: 'هدية الترحيب' };
+const ST = { pending: 'معلّقة', confirmed: 'مؤكدة', void: 'ملغية', rejected: 'مرفوضة', reversed: 'ملغية' };
+
+async function openCustomer() {
+  showMsg($('#cMsg')); $('#cBox').innerHTML = '';
+  const phone = toLatin($('#cPhone').value).replace(/\D/g, '');
+  if (!phone) return;
+  const { data: c, error } = await sb.rpc('admin_customer', { p_company_code: company.code, p_phone: phone });
+  if (error) return showMsg($('#cMsg'), errText(error));
+  const today = riyadhToday();
+  $('#cBox').innerHTML = `
+    <div class="stats" style="margin-top:12px">
+      <div class="stat"><div class="n" style="font-size:20px">${esc(c.name || 'بدون اسم')}</div><div class="l ltr" style="text-align:right">${esc(phone0(c.phone))} · ${c.has_app ? 'عنده التطبيق' : 'مالوش تطبيق'}</div></div>
+      <div class="stat"><div class="n">${num(c.available)}</div><div class="l">نقطة متاحة</div></div>
+      <div class="stat"><div class="n">${num(c.held)}</div><div class="l">نقطة مستنية الاسترجاع${c.next_release ? ' (أقرب ' + esc(c.next_release) + ')' : ''}</div></div>
+      <div class="stat"><div class="n">${num(c.pending)}</div><div class="l">قيد المراجعة</div></div>
+    </div>
+    ${c.frozen ? `<div class="msg err" style="margin-top:10px">الحساب موقوف: ${esc(c.frozen_reason || '')}</div>` : ''}
+    <div class="grid3" style="margin-top:14px;align-items:end">
+      <div><label for="aPts">تعديل نقاط (+ أو −، لحد 500)</label><input id="aPts" inputmode="numeric" class="ltr" placeholder="مثلاً 50 أو -50"></div>
+      <div><label for="aWhy">السبب (إجباري)</label><input id="aWhy" placeholder="مثلاً تعويض شكوى"></div>
+      <div><button class="btn" id="aGo" style="margin:0">سجّل التعديل</button></div>
+    </div>
+    <button class="btn ${c.frozen ? '' : 'ghost'}" id="fGo" style="margin-top:10px">${c.frozen ? 'فك إيقاف الحساب' : 'إيقاف الحساب مؤقتاً'}</button>
+    <div id="aMsg" hidden></div>
+    <h3 style="margin:16px 0 6px;font-size:15px">الفواتير</h3>
+    <div class="tscroll"><table class="t"><thead><tr><th>فاتورة</th><th>التاريخ</th><th>الفرع</th><th>المبلغ</th><th>الحالة</th></tr></thead><tbody>
+      ${c.invoices.map(i => `<tr><td>${esc(i.no)}</td><td>${esc(i.date)}</td><td>${esc(i.branch || '')}</td><td>${i.amount == null ? '—' : num(i.amount)}</td>
+        <td>${ST[i.status] || i.status}${i.reason ? `<div class="hint2">${esc(i.reason)}</div>` : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="hint2">مفيش</td></tr>'}
+    </tbody></table></div>
+    <h3 style="margin:16px 0 6px;font-size:15px">حركة النقاط</h3>
+    <div class="tscroll"><table class="t"><thead><tr><th>الوقت</th><th>النوع</th><th>النقاط</th><th>الحالة</th><th>ملاحظة</th></tr></thead><tbody>
+      ${c.ledger.map(l => `<tr><td>${when(l.at)}</td><td>${TYPE[l.type] || l.type}</td><td style="text-align:right;direction:ltr;unicode-bidi:isolate;color:${l.points < 0 ? 'var(--pulse)' : 'var(--brand)'}">${l.points > 0 ? '+' : ''}${num(l.points)}</td>
+        <td>${ST[l.status] || l.status}${l.status === 'confirmed' && l.release && l.release > today ? `<div class="hint2">تتفعل ${esc(l.release)}</div>` : ''}</td><td class="hint2">${esc(l.note || '')}</td></tr>`).join('')}
+    </tbody></table></div>`;
+  $('#aGo').onclick = () => busy($('#aGo'), async () => {
+    const pts = parseInt(toLatin($('#aPts').value).replace(/[^\d-]/g, ''));
+    const { error } = await sb.rpc('admin_adjust_points', { p_company_code: company.code, p_phone: c.phone, p_points: pts, p_reason: $('#aWhy').value });
+    if (error) return showMsg($('#aMsg'), errText(error));
+    openCustomer();
+  });
+  $('#fGo').onclick = async () => {
+    let reason = null;
+    if (!c.frozen) { reason = prompt('سبب الإيقاف (هيتسجل في السجل):'); if (!reason) return; }
+    const { error } = await sb.rpc('admin_freeze_customer', { p_company_code: company.code, p_phone: c.phone, p_frozen: !c.frozen, p_reason: reason });
+    if (error) return showMsg($('#aMsg'), errText(error));
+    openCustomer();
+  };
+}
+
+// ---------- gifts ----------
+async function renderGifts() {
+  const { data, error } = await sb.rpc('admin_settings', { p_company_code: company.code });
+  if (error) throw error;
+  const row = g => `<tr data-id="${esc(g.id || '')}">
+    <td><input class="gN" value="${esc(g.name || '')}" placeholder="الاسم"></td><td><input class="gE ltr" value="${esc(g.name_en || '')}" placeholder="English"></td>
+    <td><input class="gP ltr" inputmode="numeric" value="${g.points || ''}" style="width:90px"></td><td><input class="gS ltr" inputmode="numeric" value="${g.sort_order ?? 0}" style="width:60px"></td>
+    <td><label style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" class="gA" ${g.active !== false ? 'checked' : ''} style="width:auto;margin:0">متاحة</label></td>
+    <td><button class="btn mini gSave">حفظ</button></td></tr>`;
+  P.innerHTML = `<section class="card">
+    <h2>الهدايا</h2>
+    <p class="hint2" style="margin-top:0">التعديل بيظهر للعملاء على طول. الهدية اللي تشيل علامة "متاحة" منها بتختفي من التطبيق، ونقدر نرجّعها بعدين.</p>
+    <div class="tscroll"><table class="t" id="gT"><thead><tr><th>الاسم</th><th>بالإنجليزي</th><th>النقاط</th><th>الترتيب</th><th></th><th></th></tr></thead>
+      <tbody>${data.rewards.map(row).join('')}</tbody></table></div>
+    <button class="btn ghost" id="gAdd" style="margin-top:10px">+ هدية جديدة</button>
+    <div id="gMsg" hidden></div></section>`;
+  const bind = () => $$('.gSave').forEach(b => b.onclick = () => {
+    const tr = b.closest('tr');
+    busy(b, async () => {
+      const { data: r, error } = await sb.rpc('admin_save_reward', { p_company_code: company.code, p_id: tr.dataset.id || null,
+        p_name: tr.querySelector('.gN').value, p_name_en: tr.querySelector('.gE').value, p_points: parseInt(toLatin(tr.querySelector('.gP').value)) || null,
+        p_active: tr.querySelector('.gA').checked, p_sort: parseInt(toLatin(tr.querySelector('.gS').value)) || 0 });
+      if (error) return showMsg($('#gMsg'), errText(error));
+      tr.dataset.id = r.id; showMsg($('#gMsg'), 'اتحفظت ✓', 'ok');
+    });
+  });
+  bind();
+  $('#gAdd').onclick = () => { $('#gT tbody').insertAdjacentHTML('beforeend', row({ active: true, sort_order: 9 })); bind(); };
+}
+
+// ---------- rules + blocked ----------
+async function renderRules() {
+  const { data, error } = await sb.rpc('admin_settings', { p_company_code: company.code });
+  if (error) throw error;
+  const r = data.rules;
+  const f = (id, label, v, hint) => `<div><label for="${id}">${label}</label><input id="${id}" class="ltr" inputmode="numeric" value="${v}"><div class="hint2">${hint}</div></div>`;
+  P.innerHTML = `<section class="card">
+    <h2>قواعد البرنامج</h2>
+    <div class="grid3">
+      ${f('sP', 'كل كام ريال = نقطة', +r.sar_per_point, 'دلوقتي: كل ' + (+r.sar_per_point) + ' ريال نقطة')}
+      ${f('pS', 'كل كام نقطة = ريال خصم', +r.points_per_sar, 'دلوقتي: ' + (+r.points_per_sar) + ' نقاط = ريال')}
+      ${f('mR', 'أقل استبدال (نقطة)', r.min_redeem_points, '')}
+      ${f('hD', 'فترة الاسترجاع (يوم)', r.hold_days, 'النقاط تتفعل بعدها')}
+      ${f('wP', 'هدية الترحيب (نقطة)', r.welcome_points, '0 = من غير هدية')}
+      ${f('cM', 'مدة كود الخصم (دقيقة)', r.redeem_code_minutes, 'كود الهدايا 5 دقايق على الأقل')}
+    </div>
+    <div class="msg warn" style="margin-top:12px">تغيير نسب النقاط بيطبّق على الفواتير الجديدة اللي هتتطابق من دلوقتي. النقاط القديمة مش بتتغير.</div>
+    <button class="btn" id="rSave">حفظ القواعد</button><div id="rMsg" hidden></div>
+  </section>
+  <section class="card">
+    <h2>أرقام ممنوعة من تجميع النقاط</h2>
+    <p class="hint2" style="margin-top:0">جوالات المعارض والموظفين والإشراف. أي محاولة تسجيل عليها بتظهر في صفحة المراجعة.</p>
+    <ul class="list">${data.blocked.map(b => `<li><div><div class="t ltr" style="text-align:right">${esc(phone0(b.phone))}</div><div class="s">${esc(b.reason || '')}</div></div>
+      <button class="btn ghost mini" data-unblock="${esc(b.phone)}">شيله</button></li>`).join('') || '<li class="s">مفيش</li>'}</ul>
+    <div class="grid3" style="margin-top:10px;align-items:end">
+      <div><label for="bPh">رقم جديد</label><input id="bPh" class="ltr" inputmode="tel" placeholder="05xxxxxxxx"></div>
+      <div><label for="bWhy">مين صاحبه</label><input id="bWhy" placeholder="مثلاً جوال الفرع"></div>
+      <div><button class="btn" id="bAdd" style="margin:0">أضف</button></div>
+    </div><div id="bMsg" hidden></div>
+  </section>`;
+  $('#rSave').onclick = () => busy($('#rSave'), async () => {
+    const v = id => toLatin($(id).value).trim();
+    const { error } = await sb.rpc('admin_update_rules', { p_company_code: company.code, p_rules: {
+      sar_per_point: +v('#sP'), points_per_sar: +v('#pS'), min_redeem_points: +v('#mR'), hold_days: +v('#hD'), welcome_points: +v('#wP'), redeem_code_minutes: +v('#cM') } });
+    if (error) return showMsg($('#rMsg'), errText(error));
+    showMsg($('#rMsg'), 'اتحفظت ✓ واتسجلت في السجل', 'ok');
+  });
+  $('#bAdd').onclick = () => busy($('#bAdd'), async () => {
+    const { error } = await sb.rpc('admin_blocked_phone', { p_company_code: company.code, p_phone: toLatin($('#bPh').value), p_reason: $('#bWhy').value, p_add: true });
+    if (error) return showMsg($('#bMsg'), errText(error));
+    renderRules();
+  });
+  $$('[data-unblock]').forEach(b => b.onclick = async () => {
+    if (!confirm('تشيل الرقم ده من الممنوعين؟')) return;
+    const { error } = await sb.rpc('admin_blocked_phone', { p_company_code: company.code, p_phone: b.dataset.unblock, p_reason: null, p_add: false });
+    if (error) return alert(errText(error));
+    renderRules();
+  });
+}
+
+// ---------- staff ----------
+async function renderStaff() {
+  const { data, error } = await sb.rpc('admin_staff', { p_company_code: company.code });
+  if (error) throw error;
+  const brOpts = sel => data.branches.map(b => `<option value="${esc(b.code)}" ${b.code === sel ? 'selected' : ''}>${esc(b.name)}</option>`).join('');
+  P.innerHTML = `<section class="card">
+    <h2>الموظفين</h2>
+    <div class="tscroll"><table class="t"><thead><tr><th>الحساب</th><th>الدور</th><th>الفرع</th><th>آخر دخول</th><th>الحالة</th><th></th></tr></thead><tbody>
+    ${data.staff.map(s => `<tr><td>${esc(s.name || '')}<div class="hint2 ltr">${esc(s.email)}</div></td><td>${ROLE[s.role] || s.role}</td><td>${esc(s.branch || '—')}</td>
+      <td class="hint2">${s.last_sign_in ? when(s.last_sign_in) : 'لسه ما دخلش'}</td>
+      <td><span class="pillx ${s.active ? 'on' : 'off'}">${s.active ? 'شغال' : 'موقوف'}</span></td>
+      <td>${['company_admin', 'super_admin'].includes(s.role) ? '' : `<button class="btn ghost mini" data-edit="${esc(s.email)}">تعديل</button>`}</td></tr>`).join('')}
+    </tbody></table></div>
+  </section>
+  <section class="card">
+    <h2 id="sTitle">إضافة موظف</h2>
+    <p class="hint2" style="margin-top:0">اعمل الإيميل وكلمة السر الأول من Supabase (Authentication → Add user)، وبعدين اربطه هنا بالدور والفرع.</p>
+    <div class="grid3">
+      <div><label for="sEmail">الإيميل</label><input id="sEmail" class="ltr" type="email"></div>
+      <div><label for="sName">الاسم</label><input id="sName"></div>
+      <div><label for="sRole">الدور</label><select id="sRole"><option value="cashier">كاشير</option><option value="branch_manager">مشرف فرع</option><option value="auditor">مراجع</option></select></div>
+      <div><label for="sBranch">الفرع</label><select id="sBranch">${brOpts()}</select></div>
+      <div><label style="display:flex;gap:6px;align-items:center;margin-top:34px"><input type="checkbox" id="sActive" checked style="width:auto;margin:0">الحساب شغال</label></div>
+    </div>
+    <button class="btn" id="sSave">حفظ</button><div id="sMsg" hidden></div>
+    <p class="hint2">إيقاف الحساب بيمنعه يدخل شاشة الكاشير أو المراجعة فوراً، وكل عملياته القديمة بتفضل في السجل.</p>
+  </section>`;
+  $$('[data-edit]').forEach(b => b.onclick = () => {
+    const s = data.staff.find(x => x.email === b.dataset.edit);
+    $('#sTitle').textContent = 'تعديل ' + s.email;
+    $('#sEmail').value = s.email; $('#sName').value = s.name || ''; $('#sRole').value = s.role; $('#sBranch').innerHTML = brOpts(s.branch_code);
+    $('#sActive').checked = s.active; $('#sEmail').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  $('#sSave').onclick = () => busy($('#sSave'), async () => {
+    const { error } = await sb.rpc('admin_set_staff', { p_company_code: company.code, p_email: $('#sEmail').value, p_role: $('#sRole').value,
+      p_branch_code: $('#sRole').value === 'auditor' ? null : $('#sBranch').value, p_active: $('#sActive').checked, p_name: $('#sName').value });
+    if (error) return showMsg($('#sMsg'), errText(error));
+    renderStaff();
+  });
+}
+
+// ---------- audit log ----------
+const ACT = {
+  invoice_registered: 'فاتورة اتسجلت', invoice_confirmed: 'فاتورة اتأكدت', invoice_rejected: 'فاتورة اترفضت', redemption_issued: 'كود خصم اتطلع',
+  redemption_used: 'خصم اتنفذ', gift_issued: 'كود هدية اتطلع', gift_given: 'هدية اتسلمت', return_registered: 'مرتجع من الكاشير', return_linked: 'مرتجع ربطه المراجع',
+  report_uploaded: 'تقرير اترفع', blocked_phone_attempt: 'محاولة برقم ممنوع', points_adjusted: 'تعديل نقاط من الإدارة', customer_frozen: 'إيقاف عميل',
+  customer_unfrozen: 'فك إيقاف عميل', rules_updated: 'تغيير القواعد', reward_saved: 'تعديل هدية', phone_blocked: 'رقم اتمنع', phone_unblocked: 'رقم اتشال من الممنوعين',
+  staff_saved: 'تعديل موظف', data_reset: 'تصفير البيانات'
+};
+async function renderLog() {
+  const { data, error } = await sb.rpc('admin_audit', { p_company_code: company.code, p_limit: 300 });
+  if (error) throw error;
+  const brief = d => { if (!d) return ''; const k = ['invoice_no', 'code', 'points', 'amount', 'value', 'reward', 'reason', 'phone', 'email', 'role', 'return_no'];
+    return k.filter(x => d[x] != null && typeof d[x] !== 'object').map(x => esc(String(d[x]))).join(' · '); };
+  P.innerHTML = `<section class="card"><h2>سجل كل العمليات</h2>
+    <div class="tscroll"><table class="t"><thead><tr><th>الوقت</th><th>العملية</th><th>مين</th><th>تفاصيل</th></tr></thead><tbody>
+    ${data.map(a => `<tr><td class="hint2">${when(a.at)}</td><td>${ACT[a.action] || esc(a.action)}</td><td class="hint2 ltr">${esc(a.who || '')}</td><td class="hint2">${brief(a.data)}</td></tr>`).join('')}
+    </tbody></table></div><div style="margin-top:12px">${xbtn('xLog')}</div></section>`;
+  $('#xLog').onclick = () => exportXlsx('سجل العمليات', data.map(a => ({ 'الوقت': new Date(a.at).toLocaleString('en-GB', { timeZone: 'Asia/Riyadh' }),
+    'العملية': ACT[a.action] || a.action, 'مين': a.who, 'تفاصيل': JSON.stringify(a.data) })));
+}
+
+sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') showLogin(); });
+start();
+</script>
+</body>
+</html>
