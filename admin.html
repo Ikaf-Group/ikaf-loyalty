@@ -54,6 +54,7 @@
     </div>
     <div style="display:flex;gap:8px">
       <a class="btn small light" href="review.html" id="toReview" hidden style="text-decoration:none">صفحة المراجعة</a>
+      <button class="btn small light" id="pwBtn" hidden>كلمة السر</button>
       <button class="btn small light" id="logout" hidden>خروج</button>
     </div>
   </div>
@@ -124,10 +125,10 @@ async function start() {
   }
   company = p.company;
   $('#who').textContent = 'شركة ' + company.name;
-  $('#loginCard').hidden = true; $('#app').hidden = false; $('#logout').hidden = false; $('#toReview').hidden = false;
+  $('#loginCard').hidden = true; $('#app').hidden = false; $('#logout').hidden = false; $('#pwBtn').hidden = false; $('#toReview').hidden = false;
   setPreset('month'); load();
 }
-function showLogin() { $('#app').hidden = true; $('#logout').hidden = true; $('#toReview').hidden = true; $('#loginCard').hidden = false; }
+function showLogin() { $('#app').hidden = true; $('#logout').hidden = true; $('#pwBtn').hidden = true; $('#toReview').hidden = true; $('#loginCard').hidden = false; }
 $('#loginForm').addEventListener('submit', e => {
   e.preventDefault(); showMsg($('#loginMsg'));
   busy(e.submitter || $('#loginForm .btn'), async () => {
@@ -489,6 +490,7 @@ async function renderLog() {
 }
 
 sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') showLogin(); });
+setupPasswordChange($('#pwBtn'));
 start();
 </script>
 </body>

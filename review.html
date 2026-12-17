@@ -35,7 +35,8 @@
       <h1 style="font-size:17px">مراجعة برنامج النقاط</h1>
       <div class="sub" id="who">إكاف</div>
     </div>
-    <button class="btn small light" id="logout" hidden>خروج</button>
+    <div style="display:flex;gap:8px"><button class="btn small light" id="pwBtn" hidden>كلمة السر</button>
+    <button class="btn small light" id="logout" hidden>خروج</button></div>
   </div>
 </header>
 
@@ -106,12 +107,12 @@ async function start() {
   }
   profile = p; company = p.company;
   $('#who').textContent = 'شركة ' + company.name;
-  $('#loginCard').hidden = true; $('#app').hidden = false; $('#logout').hidden = false;
+  $('#loginCard').hidden = true; $('#app').hidden = false; $('#logout').hidden = false; $('#pwBtn').hidden = false;
   const { data: b } = await sb.from('branches').select('id,name,code').eq('company_id', company.id);
   (b || []).forEach(x => branches[x.id] = x.name);
   refresh();
 }
-function showLogin() { $('#app').hidden = true; $('#logout').hidden = true; $('#loginCard').hidden = false; }
+function showLogin() { $('#app').hidden = true; $('#logout').hidden = true; $('#pwBtn').hidden = true; $('#loginCard').hidden = false; }
 
 $('#loginForm').addEventListener('submit', e => {
   e.preventDefault(); showMsg($('#loginMsg'));
@@ -336,6 +337,7 @@ async function loadUploads() {
     <div class="s">${u.result ? (u.doc_type === 'return' ? `✓${u.result.returns_matched || 0} ⚠${(u.result.returns_flagged || 0) + (u.result.returns_unlinked || 0)}` : `✓${u.result.confirmed} ✗${u.result.rejected} ⏳${u.result.waiting}`) : ''}</div></li>`).join('') || '<li class="s">لسه مفيش</li>';
 }
 
+setupPasswordChange($('#pwBtn'));
 start();
 </script>
 </body>

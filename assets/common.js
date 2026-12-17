@@ -59,3 +59,36 @@ function toLatin(s) {
 async function copyText(t, btn) {
   try { await navigator.clipboard.writeText(t); if (btn) { const o = btn.textContent; btn.textContent = 'اتنسخ ✓'; setTimeout(() => btn.textContent = o, 1500); } } catch (e) {}
 }
+
+// "change my password" for staff screens: checks the current password first, then sets the new one
+function setupPasswordChange(btn) {
+  if (!btn) return;
+  const ov = document.createElement('div');
+  ov.className = 'overlay'; ov.hidden = true;
+  ov.innerHTML = `<div class="sheet">
+      <h2 style="margin-top:0">تغيير كلمة السر</h2>
+      <label for="pwCur">كلمة السر الحالية</label><input id="pwCur" type="password" class="ltr" autocomplete="current-password">
+      <label for="pwNew">كلمة السر الجديدة</label><input id="pwNew" type="password" class="ltr" autocomplete="new-password">
+      <label for="pwNew2">اكتبها تاني</label><input id="pwNew2" type="password" class="ltr" autocomplete="new-password">
+      <div class="hint">8 حروف أو أرقام على الأقل. لو نسيتها بعد كده، الأدمن يقدر يعملك واحدة جديدة.</div>
+      <button class="btn" id="pwSave">غيّر كلمة السر</button>
+      <button class="btn ghost" id="pwCancel">إلغاء</button>
+      <div id="pwMsg" hidden></div></div>`;
+  document.body.appendChild(ov);
+  const close = () => { ov.hidden = true; ['#pwCur', '#pwNew', '#pwNew2'].forEach(s => $(s).value = ''); showMsg($('#pwMsg')); };
+  btn.addEventListener('click', () => { ov.hidden = false; });
+  $('#pwCancel').addEventListener('click', close);
+  $('#pwSave').addEventListener('click', () => busy($('#pwSave'), async () => {
+    showMsg($('#pwMsg'));
+    const cur = $('#pwCur').value, n1 = $('#pwNew').value, n2 = $('#pwNew2').value;
+    if (n1.length < 8) return showMsg($('#pwMsg'), 'كلمة السر الجديدة لازم 8 حروف أو أرقام على الأقل');
+    if (n1 !== n2) return showMsg($('#pwMsg'), 'الكلمتين الجداد مش زي بعض');
+    const { data: u } = await sb.auth.getUser();
+    const { error: e1 } = await sb.auth.signInWithPassword({ email: u.user.email, password: cur });
+    if (e1) return showMsg($('#pwMsg'), 'كلمة السر الحالية غلط');
+    const { error } = await sb.auth.updateUser({ password: n1 });
+    if (error) return showMsg($('#pwMsg'), errText(error));
+    showMsg($('#pwMsg'), 'اتغيرت ✓ المرة الجاية ادخل بالجديدة.', 'ok');
+    setTimeout(close, 1800);
+  }));
+}

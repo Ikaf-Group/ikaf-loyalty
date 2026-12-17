@@ -18,7 +18,8 @@
       <h1 style="font-size:17px">شاشة الكاشير</h1>
       <div class="sub" id="who">برنامج نقاط ادلاست</div>
     </div>
-    <button class="btn small light" id="logout" hidden>خروج</button>
+    <div style="display:flex;gap:8px"><button class="btn small light" id="pwBtn" hidden>كلمة السر</button>
+    <button class="btn small light" id="logout" hidden>خروج</button></div>
   </div>
 </header>
 
@@ -190,7 +191,7 @@ async function start() {
   profile = p;
   $('#who').textContent = p.branch.name;
   $('#posBox').hidden = !!p.branch.book_no;   // the book number comes from the branch
-  $('#logout').hidden = false;
+  $('#logout').hidden = false; $('#pwBtn').hidden = false;
   $('#loginCard').hidden = true;
   $('#app').hidden = false;
   if (!p.company.active) showMsg($('#earnMsg'), 'برنامج النقاط لسه مش مفعّل، التسجيل هيشتغل أول ما يتفعّل.', 'warn');
@@ -199,7 +200,7 @@ async function start() {
 
 function showLogin() {
   profile = null;
-  $('#app').hidden = true; $('#logout').hidden = true;
+  $('#app').hidden = true; $('#logout').hidden = true; $('#pwBtn').hidden = true;
   $('#loginCard').hidden = false;
   $('#who').textContent = 'برنامج نقاط ادلاست';
 }
@@ -442,6 +443,7 @@ async function loadRecent() {
 }
 
 sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') showLogin(); });
+setupPasswordChange($('#pwBtn'));
 start();
 </script>
 </body>

@@ -30,3 +30,6 @@ begin
 end $$;
 revoke all on function public.admin_set_password(text, text, text, text) from public, anon;
 grant execute on function public.admin_set_password(text, text, text, text) to authenticated;
+
+-- Staff may change their own password after logging in (screens check the current one first).
+-- Turning a staff account off also signs out its open sessions (patched into admin_set_staff).
