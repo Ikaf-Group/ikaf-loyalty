@@ -58,6 +58,7 @@
       <label class="drop" id="drop" for="file">
         <div style="font-size:30px">📄</div>
         <div><b>اختار ملف "يومية المبيعات والمرتجعات"</b> من المتكامل (Excel)</div>
+        <div class="hint">ينفع ملف مبيعات، أو ملف مرتجعات، أو ملف مجمّع فيه الاتنين.</div>
         <div class="hint">ارفع الأيام اللي خلصت بس. اليوم الحالي مش هيتطابق لحد بكره.</div>
       </label>
       <input type="file" id="file" accept=".xlsx,.xls" hidden>
@@ -77,6 +78,7 @@
       <button data-tab="fixed">اتعدلت</button>
       <button data-tab="red">استبدالات</button>
       <button data-tab="gifts">هدايا</button>
+      <button data-tab="returns">مرتجعات</button>
       <button data-tab="blocked">ممنوعة</button>
     </div>
     <section class="card"><ul class="list" id="list"></ul></section>
@@ -150,17 +152,33 @@ async function readFile(f) {
                 gross: col('اجمال'), vat: col('ض.القيمة'), net: col('صاف') };
     const disc = H.map((c, i) => c.startsWith('خصم') ? i : -1).filter(i => i >= 0);
     if (C.book < 0 || C.date < 0) throw new Error('مش لاقي عمود رقم الدفتر أو التاريخ في الملف.');
-    let type = 'sale';
-    rows.slice(0, h).forEach(r => { if (r && String(r[0] || '').includes('نوع المستند') && String(r[1] || '').includes('مرتجع')) type = 'return'; });
+    // file kind from the "نوع المستند" filter: مبيعات / مرتجعات / anything else (الكل) = mixed
+    let kind = 'mixed';
+    rows.slice(0, h).forEach(r => {
+      if (r && String(r[0] || '').includes('نوع المستند')) {
+        const v = String(r[1] || '');
+        kind = v.includes('مرتجع') && !v.includes('مبيعات') ? 'return' : v.includes('مبيعات') && !v.includes('مرتجع') ? 'sale' : 'mixed';
+      }
+    });
+    let section = kind === 'return' ? 'return' : 'sale';
 
     const out = [];
     for (const r of rows.slice(h + 1)) {
       if (!r) continue;
+      // in a combined file a text row (section title) between the data says which part follows
+      const first = String(r[0] ?? '');
+      if (kind === 'mixed' && !/\d/.test(first) && first.trim()) {
+        const line = r.filter(c => c != null).join(' ');
+        if (line.includes('مرتجع')) section = 'return'; else if (line.includes('مبيعات')) section = 'sale';
+      }
       const d = ymd(r[C.date]); const no = String(r[C.no] ?? '').replace(/\.0+$/, '').trim(); const book = String(r[C.book] ?? '').replace(/\.0+$/, '').trim();
       if (!d || !/^\d+$/.test(no) || !/^\d+$/.test(book)) continue;
+      const net = n2(r[C.net]);
+      // a negative net is always a return (some combined exports show returns with a minus sign)
+      const type = net < 0 ? 'return' : (kind === 'mixed' ? section : kind);
       out.push({ type, book, no, date: d,
         cust: r[C.cust] == null ? null : String(r[C.cust]).replace(/\.0+$/, ''), name: r[C.name] ? String(r[C.name]).trim() : null,
-        gross: n2(r[C.gross]), vat: n2(r[C.vat]), disc: disc.reduce((s, i) => s + n2(r[i]), 0), net: n2(r[C.net]) });
+        gross: Math.abs(n2(r[C.gross])), vat: Math.abs(n2(r[C.vat])), disc: Math.abs(disc.reduce((s, i) => s + n2(r[i]), 0)), net: Math.abs(net) });
     }
     if (!out.length) throw new Error('مفيش فواتير في الملف.');
     const dates = out.map(x => x.date).sort();
@@ -168,15 +186,18 @@ async function readFile(f) {
     const to = dates[dates.length - 1] > yesterday ? yesterday : dates[dates.length - 1];
     const byBranch = {};
     out.forEach(x => byBranch[x.name || x.cust] = (byBranch[x.name || x.cust] || 0) + 1);
-    parsed = { rows: out, from: dates[0], to, type };
+    const nSale = out.filter(x => x.type === 'sale').length, nRet = out.length - nSale;
+    const kinds = [nSale ? 'sale' : null, nRet ? 'return' : null].filter(Boolean);
+    parsed = { rows: out, from: dates[0], to, kinds };
     $('#preview').innerHTML = `
-      <div class="kv"><span>نوع التقرير</span><b>${type === 'sale' ? 'مبيعات' : 'مرتجعات'}</b></div>
-      <div class="kv"><span>عدد الفواتير</span><b>${num(out.length)}</b></div>
+      <div class="kv"><span>نوع التقرير</span><b>${nSale && nRet ? 'مجمّع (مبيعات ومرتجعات)' : nSale ? 'مبيعات' : 'مرتجعات'}</b></div>
+      ${nSale ? `<div class="kv"><span>فواتير مبيعات</span><b>${num(nSale)}</b></div>` : ''}
+      ${nRet ? `<div class="kv"><span>مستندات مرتجع</span><b>${num(nRet)}</b></div>` : ''}
       <div class="kv"><span>الفترة اللي هتتطابق</span><b>${dates[0]} ← ${to}</b></div>
       ${dates[dates.length - 1] > yesterday ? '<div class="msg warn">الملف فيه فواتير النهاردة، هتتحفظ بس فواتير النهاردة اللي ملهاش سطر هتستنى لبكره.</div>' : ''}
       <details style="margin-top:8px"><summary class="hint">التوزيع حسب العميل في التقرير</summary>
         ${Object.entries(byBranch).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => `<div class="kv"><span>${esc(k)}</span><b>${v}</b></div>`).join('')}</details>
-      ${type === 'return' ? '<div class="msg warn">تقرير المرتجعات بيتحفظ للمراجعة بس، ومش بيلغي نقاط لوحده.</div>' : ''}
+      ${nRet ? '<div class="msg ok">المرتجعات هتتطابق مع اللي الكاشير سجّله، واللي مش متسجل هيظهرلك في تبويب "مرتجعات" تربطه بالفاتورة.</div>' : ''}
       <button class="btn" id="goBtn">ارفع وطابق</button>`;
     $('#preview').hidden = false;
     $('#goBtn').onclick = () => upload();
@@ -184,7 +205,7 @@ async function readFile(f) {
 }
 
 async function upload() {
-  const { rows, from, to } = parsed; const size = 800;
+  const { rows, from, to, kinds } = parsed; const size = 800;
   $('#bar').hidden = false; const bar = $('#bar i');
   await busy($('#goBtn'), async () => {
     for (let i = 0; i < rows.length; i += size) {
@@ -192,11 +213,12 @@ async function upload() {
       if (error) { showMsg($('#upMsg'), errText(error)); return; }
       bar.style.width = Math.round(Math.min(i + size, rows.length) / rows.length * 90) + '%';
     }
-    const { data, error } = await sb.rpc('import_sales_report', { p_company_code: company.code, p_from: from, p_to: to, p_rows: [], p_final: true });
+    const { data, error } = await sb.rpc('import_sales_report', { p_company_code: company.code, p_from: from, p_to: to, p_rows: [{ kinds }], p_final: true });
     bar.style.width = '100%';
     if (error) return showMsg($('#upMsg'), errText(error));
-    showMsg($('#upMsg'), `اتطابق: ${data.confirmed} فاتورة اتأكدت (منهم ${data.corrected || 0} اتعدل مبلغها)، ${data.rejected} اترفضت، ${data.waiting} مستنية تقرير أحدث. الاستبدالات: ${data.redemptions_ok} سليمة، ${data.redemptions_flagged} عليها ملاحظة.`,
-      data.rejected || data.redemptions_flagged ? 'warn' : 'ok');
+    showMsg($('#upMsg'), `اتطابق: ${data.confirmed} فاتورة اتأكدت (منهم ${data.corrected || 0} اتعدل مبلغها)، ${data.rejected} اترفضت، ${data.waiting} مستنية تقرير أحدث. الاستبدالات: ${data.redemptions_ok} سليمة، ${data.redemptions_flagged} عليها ملاحظة.`
+      + ` المرتجعات: ${data.returns_matched || 0} مطابقة، ${data.returns_flagged || 0} مش في التقرير، ${data.returns_unlinked || 0} في التقرير ومحتاجة تتربط.`,
+      data.rejected || data.redemptions_flagged || data.returns_flagged || data.returns_unlinked ? 'warn' : 'ok');
     $('#preview').hidden = true; parsed = null;
     refresh();
   });
@@ -255,6 +277,33 @@ async function loadList() {
       <li><div><div class="t">🎁 ${esc(r.reward_name)} · ${esc(branches[r.branch_id] || '')}</div>
         <div class="s">${when(r.used_at)} · ${esc(r.code)} · ${num(r.points)} نقطة${r.invoice_no ? ' · مستند ' + esc(r.invoice_no) : ''}</div>
         <div class="reason" style="color:var(--ink)">${esc(r.gift_note || '')}</div></div></li>`).join('') || '<li class="s">مفيش هدايا اتسلمت لسه</li>';
+  } else if (tab === 'returns') {
+    const { data, error } = await sb.rpc('review_returns', { p_company_code: company.code });
+    if (error) { L.innerHTML = `<li class="s">${esc(errText(error))}</li>`; return; }
+    const un = data.unlinked || [], rec = data.recorded || [];
+    const ST = { matched: '✓ مطابق', flagged: '⚠ مش في التقرير', recorded: '⏳ مستني التقرير', no_points: 'مش على نقاط' };
+    L.innerHTML = (un.length ? `<li class="s" style="font-weight:800;color:var(--pulse)">مرتجعات في التقرير الكاشير ماسجّلهاش (${un.length})</li>` : '')
+      + un.map((u, k) => `
+      <li style="display:block"><div class="t">مرتجع ${esc(u.doc_no)} · دفتر ${esc(u.book_no)} · ${esc(u.doc_date)} · ${num(u.net)} ريال</div>
+        <div class="s" style="margin:4px 0">${u.suggestions.length ? 'ممكن يكون تبع:' : 'مفيش فاتورة عليها نقاط من نفس الفرع في آخر 30 يوم بمبلغ يكفي.'}</div>
+        <div class="row-actions" style="flex-wrap:wrap;justify-content:flex-start">
+          ${u.suggestions.slice(0, 4).map(g => `<button class="ok-b" data-link="${k}" data-inv="${esc(g.invoice_id)}">فاتورة ${esc(g.invoice_no)} · ${g.amount == null ? 'بدون مبلغ' : num(g.amount) + ' ريال'} · •••${esc(g.phone_last3)}</button>`).join('')}
+          <button class="no-b" data-link="${k}" data-inv="">مش على نقاط</button></div></li>`).join('')
+      + `<li class="s" style="font-weight:800">المرتجعات المتسجلة</li>`
+      + (rec.map(r => `
+      <li><div><div class="t">مرتجع ${esc(r.return_no)}${r.invoice_no ? ' على فاتورة ' + esc(r.invoice_no) : ''} · ${esc(r.branch || '')}</div>
+        <div class="s">${when(r.created_at)} · ${r.amount == null ? '' : num(r.amount) + ' ريال · '}${r.points ? '−' + num(r.points) + ' نقطة · ' : ''}${r.source === 'cashier' ? 'الكاشير' : 'المراجع'}</div>
+        ${r.note ? `<div class="reason"${r.status === 'flagged' ? '' : ' style="color:var(--muted)"'}>${esc(r.note)}</div>` : ''}</div>
+        <div class="s">${ST[r.status] || ''}</div></li>`).join('') || '<li class="s">لسه مفيش</li>');
+    $$('[data-link]', L).forEach(b => b.onclick = async () => {
+      const u = un[+b.dataset.link];
+      const inv = b.dataset.inv || null;
+      if (!confirm(inv ? `ربط مرتجع ${u.doc_no} بالفاتورة؟ نقاط ${num(u.net)} ريال هتتخصم من العميل.` : `مرتجع ${u.doc_no} مش على فاتورة عليها نقاط؟`)) return;
+      const { data: res, error } = await sb.rpc('review_link_return', { p_company_code: company.code, p_book: u.book_no, p_doc_no: u.doc_no, p_invoice_id: inv });
+      if (error) return alert(errText(error));
+      if (inv) alert(`اتخصم ${res.points} نقطة من العميل.`);
+      loadList();
+    });
   } else {
     const { data } = await sb.from('audit_log').select('entity_id,data,at').eq('company_id', company.id).eq('action', 'blocked_phone_attempt')
       .order('at', { ascending: false }).limit(200);
@@ -280,11 +329,11 @@ async function decide(id, ok, row) {
 }
 
 async function loadUploads() {
-  const { data } = await sb.from('report_uploads').select('from_date,to_date,rows_count,result,created_at').eq('company_id', company.id)
+  const { data } = await sb.from('report_uploads').select('from_date,to_date,rows_count,result,created_at,doc_type').eq('company_id', company.id)
     .order('created_at', { ascending: false }).limit(10);
   $('#uploads').innerHTML = (data || []).map(u => `
-    <li><div><div class="t">${esc(u.from_date)} ← ${esc(u.to_date)}</div><div class="s">${when(u.created_at)} · ${num(u.rows_count)} فاتورة في التقرير</div></div>
-    <div class="s">${u.result ? `✓${u.result.confirmed} ✗${u.result.rejected} ⏳${u.result.waiting}` : ''}</div></li>`).join('') || '<li class="s">لسه مفيش</li>';
+    <li><div><div class="t">${u.doc_type === 'return' ? 'مرتجعات' : 'مبيعات'} · ${esc(u.from_date)} ← ${esc(u.to_date)}</div><div class="s">${when(u.created_at)} · ${num(u.rows_count)} ${u.doc_type === 'return' ? 'مستند مرتجع' : 'فاتورة'} في التقرير</div></div>
+    <div class="s">${u.result ? (u.doc_type === 'return' ? `✓${u.result.returns_matched || 0} ⚠${(u.result.returns_flagged || 0) + (u.result.returns_unlinked || 0)}` : `✓${u.result.confirmed} ✗${u.result.rejected} ⏳${u.result.waiting}`) : ''}</div></li>`).join('') || '<li class="s">لسه مفيش</li>';
 }
 
 start();

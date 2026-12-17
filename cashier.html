@@ -41,6 +41,7 @@
     <div class="tabs" role="tablist">
       <button class="on" data-tab="earn">تسجيل فاتورة</button>
       <button data-tab="redeem">استبدال نقاط</button>
+      <button data-tab="ret">مرتجع</button>
       <button data-tab="recent">عملياتي اليوم</button>
     </div>
 
@@ -124,10 +125,29 @@
       </div>
     </section>
 
+    <!-- return -->
+    <section class="card" data-pane="ret" hidden>
+      <h2>تسجيل مرتجع</h2>
+      <p class="hint" style="margin-top:0">سجّل أي مرتجع هنا وقت ما تعمله على المتكامل، علشان نقاط الفاتورة تتخصم من العميل فورًا.</p>
+      <form id="retForm" autocomplete="off">
+        <label for="tInv">رقم الفاتورة الأصلية</label>
+        <input id="tInv" inputmode="numeric" class="ltr" placeholder="رقم الفاتورة اللي العميل اشترى بيها">
+        <label for="tNo">رقم مستند المرتجع على المتكامل</label>
+        <input id="tNo" inputmode="numeric" class="ltr">
+        <label for="tAmt">مبلغ المرتجع (الصافي شامل الضريبة)</label>
+        <input id="tAmt" inputmode="decimal" class="ltr">
+        <div class="hint" id="tPreview"></div>
+        <button class="btn" type="submit">سجّل المرتجع</button>
+      </form>
+      <div id="retMsg" hidden></div>
+    </section>
+
     <!-- recent -->
     <section class="card" data-pane="recent" hidden>
       <h2>فواتير اتسجلت النهاردة</h2>
       <ul class="list" id="recentInv"><li class="s">مفيش لسه</li></ul>
+      <h2 style="margin-top:18px">مرتجعات اتسجلت النهاردة</h2>
+      <ul class="list" id="recentRet"><li class="s">مفيش لسه</li></ul>
       <h2 style="margin-top:18px">استبدالات اتعملت النهاردة</h2>
       <ul class="list" id="recentRed"><li class="s">مفيش لسه</li></ul>
     </section>
@@ -368,14 +388,46 @@ $('#useBtn').addEventListener('click', () => {
   });
 });
 
+// ---------- returns ----------
+$('#tAmt').addEventListener('input', () => {
+  const a = parseFloat(toLatin($('#tAmt').value).replace(/[^\d.]/g, ''));
+  $('#tPreview').textContent = a > 0 ? `هيتخصم من العميل لحد ${num(Math.floor(a / 10))} نقطة` : '';
+});
+$('#retForm').addEventListener('submit', e => {
+  e.preventDefault(); showMsg($('#retMsg'));
+  const inv = toLatin($('#tInv').value).replace(/\D/g, ''), no = toLatin($('#tNo').value).replace(/\D/g, '');
+  const amt = parseFloat(toLatin($('#tAmt').value).replace(/[^\d.]/g, ''));
+  if (!inv) return showMsg($('#retMsg'), 'اكتب رقم الفاتورة الأصلية');
+  if (!no) return showMsg($('#retMsg'), 'اكتب رقم مستند المرتجع');
+  if (!(amt > 0)) return showMsg($('#retMsg'), 'اكتب مبلغ المرتجع');
+  busy($('#retForm .btn'), async () => {
+    const { data, error } = await sb.rpc('cashier_register_return', { p_invoice_no: inv, p_return_no: no, p_amount: amt });
+    if (error) return showMsg($('#retMsg'), errText(error));
+    showResult(data.registered ? `
+      <div style="font-size:48px">↩</div>
+      <p style="margin:4px 0">اتسجل المرتجع على فاتورة ${esc(data.invoice_no)}</p>
+      <div class="big" style="direction:ltr">−${num(data.points)}</div>
+      <p>نقطة اتخصمت من العميل •••${esc(data.phone_last3)}</p>
+      <button class="btn" onclick="closeResult()">تمام</button>` : `
+      <div style="font-size:48px">✓</div>
+      <p>اتسجل المرتجع. فاتورة ${esc(data.invoice_no)} مش متسجلة على نقاط، فمفيش نقاط تتخصم.</p>
+      <button class="btn" onclick="closeResult()">تمام</button>`);
+    $('#retForm').reset(); $('#tPreview').textContent = '';
+  });
+});
+
 // ---------- today ----------
 async function loadRecent() {
   const { data: u } = await sb.auth.getUser();
   const since = new Date(riyadhToday() + 'T00:00:00+03:00').toISOString();
-  const [inv, red] = await Promise.all([
+  const [inv, red, ret] = await Promise.all([
     sb.from('invoices').select('invoice_no,pos_no,amount,status,created_at').eq('cashier_id', u.user.id).gte('created_at', since).order('created_at', { ascending: false }).limit(100),
-    sb.from('redemptions').select('code,value_sar,discount_pct,used_at,invoice_no,reward_name,gift_note').eq('used_by', u.user.id).gte('used_at', since).order('used_at', { ascending: false }).limit(100)
+    sb.from('redemptions').select('code,value_sar,discount_pct,used_at,invoice_no,reward_name,gift_note').eq('used_by', u.user.id).gte('used_at', since).order('used_at', { ascending: false }).limit(100),
+    sb.from('returns').select('return_no,amount,points,status,created_at,invoice_id').eq('created_by', u.user.id).gte('created_at', since).order('created_at', { ascending: false }).limit(100)
   ]);
+  $('#recentRet').innerHTML = (ret.data || []).map(r => `
+    <li><div><div class="t">مرتجع ${esc(r.return_no)}</div><div class="s">${when(r.created_at)} · ${num(r.amount)} ريال</div></div>
+    <div class="pts">${r.invoice_id ? '−' + num(r.points) + ' نقطة' : 'مش على نقاط'}</div></li>`).join('') || '<li class="s">مفيش لسه</li>';
   const st = { pending: ['معلّقة', 'pending'], confirmed: ['اتأكدت', 'ok'], rejected: ['اترفضت', 'bad'], reversed: ['اتلغت', 'void'] };
   $('#recentInv').innerHTML = (inv.data || []).map(r => `
     <li><div><div class="t">فاتورة ${esc(r.invoice_no)} · دفتر ${esc(r.pos_no)}</div><div class="s">${when(r.created_at)}</div></div>
