@@ -81,7 +81,32 @@
       <label for="aPass" data-t="password"></label>
       <input id="aPass" type="password" class="ltr" autocomplete="current-password" minlength="6" required>
       <button class="btn" type="submit" id="authBtn"></button>
+      <button type="button" class="btn ghost" id="forgotBtn" data-t="forgot" style="border:0;background:none;padding:6px;margin-top:4px;text-decoration:underline"></button>
       <div id="authMsg" hidden></div>
+    </form>
+  </section>
+
+  <section class="card" id="forgotCard" hidden>
+    <h2 data-t="forgotTitle"></h2>
+    <p class="hint" style="margin-top:0" data-t="forgotHint"></p>
+    <form id="forgotForm">
+      <label for="fEmail" data-t="email"></label>
+      <input id="fEmail" type="email" class="ltr" autocomplete="email" required>
+      <button class="btn" type="submit" data-t="forgotSend"></button>
+      <button class="btn ghost" type="button" id="forgotBack" data-t="back"></button>
+      <div id="forgotMsg" hidden></div>
+    </form>
+  </section>
+
+  <section class="card" id="resetCard" hidden>
+    <h2 data-t="resetTitle"></h2>
+    <form id="resetForm">
+      <label for="rPass1" data-t="newPass"></label>
+      <input id="rPass1" type="password" class="ltr" autocomplete="new-password" required>
+      <label for="rPass2" data-t="newPass2"></label>
+      <input id="rPass2" type="password" class="ltr" autocomplete="new-password" required>
+      <button class="btn" type="submit" data-t="resetSave"></button>
+      <div id="resetMsg" hidden></div>
     </form>
   </section>
 
@@ -139,6 +164,10 @@ const T = {
     codeValue: (p, s) => `${p} نقطة = ${s} ريال خصم`, used: s => `✓ تم خصم ${s} ريال من فاتورتك`,
     expired: 'انتهى الكود وعادت نقاطك. يمكنك إنشاء كود جديد.', notActive: 'البرنامج غير مفعّل حالياً.',
     badPhone: 'رقم الجوال يجب أن يكون بالشكل 05XXXXXXXX', shortPass: 'كلمة المرور 6 أحرف أو أرقام على الأقل',
+    forgot: 'نسيت كلمة المرور؟', forgotTitle: 'استعادة كلمة المرور', forgotHint: 'اكتب البريد الإلكتروني الذي سجّلت به، وسنرسل لك رابطاً لتعيين كلمة مرور جديدة.',
+    forgotSend: 'أرسل الرابط', back: 'رجوع', forgotSent: 'إذا كان البريد مسجّلاً لدينا فستصلك رسالة خلال دقائق. افتحها واضغط الرابط. إن لم تجدها فتحقق من مجلد الرسائل غير المرغوب فيها (Spam).',
+    resetTitle: 'كلمة مرور جديدة', newPass: 'كلمة المرور الجديدة', newPass2: 'أعد كتابة كلمة المرور', resetSave: 'احفظ كلمة المرور',
+    passMismatch: 'كلمتا المرور غير متطابقتين', resetDone: 'تم تغيير كلمة المرور ✓',
     checkEmail: 'أرسلنا لك رسالة على البريد، افتحها واضغط تأكيد ثم ادخل من هنا.',
     welcomeSignup: n => `🎁 سجّل الآن واحصل على ${n} نقطة هدية ترحيب`,
     bonus: 'هدية الترحيب', bonusWait: 'تُفعَّل مع أول فاتورة', welcomeWait: n => `🎁 لديك ${n} نقطة هدية ترحيب، تُفعَّل مع أول فاتورة`,
@@ -165,6 +194,10 @@ const T = {
     codeValue: (p, s) => `${p} points = ${s} SAR off`, used: s => `✓ ${s} SAR was taken off your invoice`,
     expired: 'The code expired and your points are back. You can create a new one.', notActive: 'The program is not active right now.',
     badPhone: 'Mobile number must look like 05XXXXXXXX', shortPass: 'Password must be at least 6 characters',
+    forgot: 'Forgot your password?', forgotTitle: 'Reset your password', forgotHint: 'Enter the email you signed up with and we will send you a link to set a new password.',
+    forgotSend: 'Send link', back: 'Back', forgotSent: 'If this email is registered, you will get a message in a few minutes. Open it and tap the link. If you do not see it, check your Spam folder.',
+    resetTitle: 'New password', newPass: 'New password', newPass2: 'Repeat the password', resetSave: 'Save password',
+    passMismatch: 'The passwords do not match', resetDone: 'Password changed ✓',
     checkEmail: 'We sent you an email. Open it, tap confirm, then log in here.',
     welcomeSignup: n => `🎁 Sign up now and get ${n} welcome points`,
     bonus: 'Welcome gift', bonusWait: 'Unlocks with your first invoice', welcomeWait: n => `🎁 You have ${n} welcome points, unlocked with your first invoice`,
@@ -243,6 +276,7 @@ $$('[data-auth]').forEach(b => b.addEventListener('click', () => {
   mode = b.dataset.auth;
   $$('[data-auth]').forEach(x => x.classList.toggle('on', x === b));
   $('#signupOnly').hidden = mode !== 'signup';
+  $('#forgotBtn').hidden = mode === 'signup';
   $('#aPass').autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
   applyLang(); showMsg($('#authMsg'));
 }));
@@ -270,8 +304,43 @@ $('#authForm').addEventListener('submit', e => {
 });
 $('#logout').addEventListener('click', async () => { await sb.auth.signOut(); wallet = null; showAuth(); });
 
+// ---------- forgot / reset password ----------
+let recovering = /type=recovery/.test(location.hash + location.search);
+$('#forgotBtn').addEventListener('click', () => {
+  $('#authCard').hidden = true; $('#forgotCard').hidden = false;
+  $('#fEmail').value = $('#aEmail').value; showMsg($('#forgotMsg'));
+});
+$('#forgotBack').addEventListener('click', () => { $('#forgotCard').hidden = true; showAuth(); });
+$('#forgotForm').addEventListener('submit', e => {
+  e.preventDefault(); showMsg($('#forgotMsg'));
+  busy(e.submitter || $('#forgotForm .btn'), async () => {
+    const { error } = await sb.auth.resetPasswordForEmail($('#fEmail').value.trim(), { redirectTo: location.origin + location.pathname });
+    if (error && !/rate|seconds/i.test(error.message || '')) return showMsg($('#forgotMsg'), errT(error));
+    showMsg($('#forgotMsg'), t('forgotSent'), 'ok');   // same answer whether or not the email exists
+  });
+});
+function showReset() {
+  $('#authCard').hidden = true; $('#forgotCard').hidden = true; $('#wallet').hidden = true; $('#linkCard').hidden = true;
+  $('#resetCard').hidden = false; applyLang();
+}
+sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') { recovering = true; showReset(); } });
+$('#resetForm').addEventListener('submit', e => {
+  e.preventDefault(); showMsg($('#resetMsg'));
+  const p1 = $('#rPass1').value, p2 = $('#rPass2').value;
+  if (p1.length < 6) return showMsg($('#resetMsg'), t('shortPass'));
+  if (p1 !== p2) return showMsg($('#resetMsg'), t('passMismatch'));
+  busy(e.submitter || $('#resetForm .btn'), async () => {
+    const { error } = await sb.auth.updateUser({ password: p1 });
+    if (error) return showMsg($('#resetMsg'), errT(error));
+    showMsg($('#resetMsg'), t('resetDone'), 'ok');
+    recovering = false; history.replaceState(null, '', location.pathname);
+    setTimeout(() => { $('#resetCard').hidden = true; $('#rPass1').value = $('#rPass2').value = ''; load(); }, 1200);
+  });
+});
+
 function showAuth() {
   $('#authCard').hidden = false; $('#wallet').hidden = true; $('#linkCard').hidden = true; $('#logout').hidden = true;
+  $('#forgotCard').hidden = true; $('#resetCard').hidden = true;
   applyLang();
 }
 
@@ -287,6 +356,7 @@ $('#linkForm').addEventListener('submit', e => {
 // ---------- wallet ----------
 async function load() {
   const { data: s } = await sb.auth.getSession();
+  if (recovering && s.session) return showReset();
   if (!s.session) return showAuth();
   $('#authCard').hidden = true; $('#logout').hidden = false;
 
