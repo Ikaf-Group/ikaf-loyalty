@@ -1,0 +1,2 @@
+-- Applied as "tuning_indexes_policies": read policies use (select auth.uid()) so it is evaluated once per query,
+-- indexes for ledger/invoice/redemption/return lookups and the admin dashboard, and trigger functions revoked.
