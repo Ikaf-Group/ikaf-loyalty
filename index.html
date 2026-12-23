@@ -226,6 +226,7 @@ const T = {
     agreeHtml: u => `أوافق على <a href="${u}" target="_blank">سياسة الخصوصية</a> وطريقة استخدام بياناتي في برنامج النقاط`, mustAgree: 'لازم توافق على سياسة الخصوصية علشان تكمل',
     mktAgree: 'أوافق على استقبال عروض وخصومات من ادلاست وشركات مجموعة إكاف (اختياري، وأقدر أوقفها في أي وقت)',
     mktTitle: 'استقبال العروض', mktHint: 'عروض وخصومات من ادلاست وشركات مجموعة إكاف', mktOn: 'تم تفعيل العروض ✓', mktOff: 'تم إيقاف العروض',
+    nudgeTitle: 'فعّل إشعارات العروض', nudgeBtn: 'فعّل',
     vOffers: 'العروض', offersOffTitle: 'العروض مقفولة عندك', offersOffBody: 'فعّل استقبال العروض علشان تشوف عروض وخصومات ادلاست وشركات مجموعة إكاف هنا، وتقدر توقفها في أي وقت.',
     offersOn: 'فعّل استقبال العروض', noOffers: 'لا توجد عروض حالياً. أول ما يكون فيه عرض جديد هيظهر هنا.', offerTill: d => `العرض ساري حتى ${d}`,
     pushTitle: 'إشعارات العروض', pushOnBtn: 'فعّل الإشعارات', pushOffBtn: 'إيقاف الإشعارات على الجهاز ده', pushIsOn: 'الإشعارات شغالة على الجهاز ده ✓',
@@ -280,6 +281,7 @@ const T = {
     agreeHtml: u => `I agree to the <a href="${u}" target="_blank">Privacy Policy</a> and how my data is used in the points program`, mustAgree: 'Please accept the Privacy Policy to continue',
     mktAgree: 'I agree to receive offers and discounts from ADDLAST and Ikaf group companies (optional, I can stop them any time)',
     mktTitle: 'Receive offers', mktHint: 'Offers and discounts from ADDLAST and Ikaf group companies', mktOn: 'Offers turned on ✓', mktOff: 'Offers turned off',
+    nudgeTitle: 'Turn on offer notifications', nudgeBtn: 'Turn on',
     vOffers: 'Offers', offersOffTitle: 'Offers are turned off', offersOffBody: 'Turn on offers to see deals and discounts from ADDLAST and Ikaf group companies here. You can stop them any time.',
     offersOn: 'Turn on offers', noOffers: 'No offers right now. New offers will show up here.', offerTill: d => `Valid until ${d}`,
     pushTitle: 'Offer notifications', pushOnBtn: 'Turn on notifications', pushOffBtn: 'Turn off notifications on this device', pushIsOn: 'Notifications are on for this device ✓',
@@ -413,8 +415,14 @@ $$('[data-auth]').forEach(b => b.addEventListener('click', () => {
   applyLang(); showMsg($('#authMsg'));
 }));
 
+// the phone only shows its "allow notifications" prompt during a tap, so ask right on the tap
+const askPushPermission = () => {
+  try { if (pushSupported() && Notification.permission === 'default') return Notification.requestPermission(); } catch (e) {}
+  return Promise.resolve(pushSupported() ? Notification.permission : 'unsupported');
+};
 $('#authForm').addEventListener('submit', e => {
   e.preventDefault(); showMsg($('#authMsg'));
+  if (mode === 'signup' && $('#aMkt').checked && $('#aPrivacy').checked) askPushPermission();
   const email = $('#aEmail').value.trim(), password = $('#aPass').value;
   busy($('#authBtn'), async () => {
     if (mode === 'signup') {
@@ -482,6 +490,7 @@ function showAuth() {
 $('#pBtn').addEventListener('click', () => {
   showMsg($('#pMsg'));
   if (!$('#pAgree').checked) return showMsg($('#pMsg'), t('mustAgree'));
+  if ($('#pMkt').checked) askPushPermission();
   busy($('#pBtn'), async () => {
     const { error } = await sb.rpc('customer_accept_privacy', { p_version: PRIVACY_VERSION });
     if (error) return showMsg($('#pMsg'), errT(error));
@@ -492,10 +501,11 @@ $('#pBtn').addEventListener('click', () => {
 
 $('#mktToggle').addEventListener('change', async () => {
   const on = $('#mktToggle').checked; showMsg($('#mktMsg'));
+  if (on) askPushPermission();
   const { error } = await sb.rpc('customer_set_marketing', { p_on: on });
   if (error) { $('#mktToggle').checked = !on; return showMsg($('#mktMsg'), errT(error)); }
   if (wallet) wallet.marketing = on;
-  if (!on) disablePush().catch(() => {});
+  if (!on) disablePush().catch(() => {}); else autoPush();
   offersData = null; loadOffers();
   showMsg($('#mktMsg'), t(on ? 'mktOn' : 'mktOff'), 'ok'); setTimeout(() => showMsg($('#mktMsg')), 2500);
 });
@@ -552,6 +562,7 @@ async function load() {
   applyLang();
   maybeInstallHint();
   if (view !== 'offers') loadOffers();
+  autoPush();
 }
 
 // the main company always shows; other companies only once the customer has activity there
@@ -604,6 +615,7 @@ function renderWallet() {
   $('#wallet').innerHTML = `
     ${list.length > 1 ? `<div class="ctabs">${list.map(x => `<button data-co="${esc(x.company.code)}" class="${x.company.code === current ? 'on' : ''}">${esc(cname(x.company))}</button>`).join('')}</div>` : ''}
     ${vt}
+    ${pushNudge()}
     <div class="card center">
       <div class="hint" style="margin:0">${t('available')}</div>
       <div class="big">${num(c.available)} <span style="font-size:20px">${t('points')}</span></div>
@@ -657,6 +669,7 @@ function renderWallet() {
 
   $$('[data-co]').forEach(b => b.addEventListener('click', () => { current = b.dataset.co; refData = null; renderWallet(); }));
   $$('[data-view]').forEach(b => b.addEventListener('click', () => { view = b.dataset.view; renderWallet(); }));
+  wireNudge();
   $$('[data-rt]').forEach(b => b.addEventListener('click', () => { rtab = b.dataset.rt; renderWallet(); }));
   $$('[data-plus]').forEach(b => b.addEventListener('click', () => { cart[b.dataset.plus] = (cart[b.dataset.plus] || 0) + 1; renderWallet(); }));
   $$('[data-minus]').forEach(b => b.addEventListener('click', () => { cart[b.dataset.minus] = Math.max(0, (cart[b.dataset.minus] || 0) - 1); renderWallet(); }));
@@ -703,17 +716,41 @@ async function disablePush() {
   const sub = await currentSub();
   if (sub) { await sb.rpc('customer_push_unsubscribe', { p_endpoint: sub.endpoint }); await sub.unsubscribe().catch(() => {}); }
 }
+let pushSynced = false;
+async function autoPush() {
+  if (!wallet || !wallet.marketing || !pushSupported() || Notification.permission !== 'granted' || pushSynced) return;
+  try { await enablePush(); pushSynced = true; } catch (e) {}
+}
+const pushNudge = () => {
+  if (!wallet || !wallet.marketing || localStorage.getItem('push_nudge_off') > Date.now()) return '';
+  if (pushSupported() && Notification.permission === 'default')
+    return `<div class="card" id="nudge" style="display:flex;gap:12px;align-items:center;padding:14px 16px">
+      <div style="font-size:26px">🔔</div><div style="flex:1"><b>${t('nudgeTitle')}</b><div class="hint" style="margin:2px 0 0">${t('pushHint')}</div></div>
+      <button class="btn small" id="nudgeOn" style="width:auto;margin:0">${t('nudgeBtn')}</button>
+      <button type="button" id="nudgeX" aria-label="close" style="border:0;background:none;font-size:20px;color:var(--ink2);cursor:pointer">×</button></div>`;
+  if (!pushSupported() && isIosBrowser())
+    return `<div class="card" id="nudge" style="display:flex;gap:12px;align-items:flex-start;padding:14px 16px">
+      <div style="font-size:26px">🔔</div><div style="flex:1" class="hint">${t('pushIos')}</div>
+      <button type="button" id="nudgeX" aria-label="close" style="border:0;background:none;font-size:20px;color:var(--ink2);cursor:pointer">×</button></div>`;
+  return '';
+};
+function wireNudge() {
+  if ($('#nudgeX')) $('#nudgeX').onclick = () => { localStorage.setItem('push_nudge_off', Date.now() + 7 * 864e5); $('#nudge').remove(); };
+  if ($('#nudgeOn')) $('#nudgeOn').onclick = () => { const p = askPushPermission(); busy($('#nudgeOn'), async () => {
+    await p; try { await enablePush(); pushSynced = true; } catch (e) {} renderWallet(); }); };
+}
+
 async function renderOffers() {
   const box = $('#offersBox'); if (!box || !offersData) return;
   const d = offersData;
   if (!d.marketing) {
     box.innerHTML = `<div class="card center"><div style="font-size:34px">🎁</div><h2>${t('offersOffTitle')}</h2><p class="hint">${t('offersOffBody')}</p>
       <button class="btn" id="offOnBtn">${t('offersOn')}</button><div id="offMsg" hidden></div></div>`;
-    $('#offOnBtn').onclick = () => busy($('#offOnBtn'), async () => {
+    $('#offOnBtn').onclick = () => { askPushPermission(); busy($('#offOnBtn'), async () => {
       const { error } = await sb.rpc('customer_set_marketing', { p_on: true });
       if (error) return showMsg($('#offMsg'), errT(error));
-      if (wallet) wallet.marketing = true; $('#mktToggle').checked = true; offersData = null; loadOffers();
-    });
+      if (wallet) wallet.marketing = true; $('#mktToggle').checked = true; offersData = null; loadOffers(); autoPush();
+    }); };
     return;
   }
   const en = lang === 'en';
