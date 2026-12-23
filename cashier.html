@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#005a4c">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=7">
+<link rel="stylesheet" href="assets/app.css?v=8">
 </head>
 <body>
 <header class="top">
@@ -51,6 +51,7 @@
       <form id="earnForm" novalidate>
         <label for="ePhone">جوال العميل</label>
         <input id="ePhone" type="tel" inputmode="tel" class="ltr" placeholder="05XXXXXXXX" autocomplete="off" required>
+        <div class="msg warn" id="eRef" hidden style="margin-top:8px"></div>
         <div class="grid2">
           <div>
             <label for="eNo">رقم الفاتورة (No)</label>
@@ -105,8 +106,9 @@
       </div>
 
       <div id="useBox" hidden>
+        <div class="msg ok" id="uCredit" hidden style="text-align:center;font-weight:700">🎁 رصيد إحالة (مش نقاط) · نفس خطوات الخصم بالظبط</div>
         <div class="kv"><span>قيمة الخصم</span><b id="uValue"></b></div>
-        <div class="kv"><span>النقاط</span><b id="uPoints"></b></div>
+        <div class="kv" id="uPointsRow"><span>النقاط</span><b id="uPoints"></b></div>
         <div class="kv"><span>آخر 3 أرقام من جوال العميل</span><b id="uPhone"></b></div>
         <div class="hint">اتأكد من العميل إن الأرقام دي من جواله قبل ما تكمّل.</div>
         <div class="grid2">
@@ -177,6 +179,7 @@
 <script src="assets/common.js"></script>
 <script>
 let profile = null;
+let refHint = null, refHintFor = '';
 
 async function start() {
   const { data } = await sb.auth.getSession();
@@ -232,6 +235,7 @@ $$('.tabs button').forEach(b => b.addEventListener('click', () => {
 // ---------- register invoice ----------
 function resetEarn() {
   $('#ePhone').value = ''; $('#eNo').value = ''; $('#eAmount').value = '';
+  if ($('#eRef')) { $('#eRef').hidden = true; } refHint = null; refHintFor = '';
   $('#ePos').value = (profile && profile.branch.book_no) || localStorage.getItem('pos_no') || '1';
   $('#eDate').value = riyadhToday(); $('#eDate').max = riyadhToday(); $('#eDate').min = riyadhToday(-2);
   previewPoints();
@@ -244,6 +248,19 @@ function previewPoints() {
     : 'المبلغ اختياري: لو مكتبتوش، النقاط هتتحسب من تقرير المبيعات بكره.';
 }
 $('#eAmount').addEventListener('input', previewPoints);
+// tells the cashier (no names) that this customer was invited by a colleague
+async function checkRefHint() {
+  const phone = toLatin($('#ePhone').value).replace(/\D/g, '');
+  if (!/^(05\d{8}|5\d{8}|9665\d{8})$/.test(phone)) { refHint = null; $('#eRef').hidden = true; return; }
+  if (phone === refHintFor) return;
+  refHintFor = phone;
+  const { data } = await sb.rpc('cashier_referral_hint', { p_phone: phone });
+  refHint = data && data.referred ? data : null;
+  $('#eRef').hidden = !refHint;
+  if (refHint) $('#eRef').innerHTML = `🎁 <b>عميل مدعو من زميل · فاتورة ${refHint.next} من ${refHint.of}</b><br>مفيش حاجة مطلوبة منك. اللي دعاه هياخد رصيد تلقائي بعد المطابقة.`;
+}
+$('#ePhone').addEventListener('blur', checkRefHint);
+$('#ePhone').addEventListener('input', () => { if (toLatin($('#ePhone').value).replace(/\D/g, '').length >= 10) checkRefHint(); else { $('#eRef').hidden = true; refHint = null; } });
 
 $('#earnForm').addEventListener('submit', e => {
   e.preventDefault();
@@ -278,6 +295,7 @@ $('#earnForm').addEventListener('submit', e => {
       ${data.points == null ? '<div class="big" style="font-size:30px">اتسجلت</div><p>فاتورة ' + esc(no) + ' — النقاط هتتحسب من تقرير المبيعات وتنزل للعميل بعد المطابقة.</p>'
         : '<div class="big">' + num(data.points) + ' نقطة</div><p>اتسجلت لفاتورة ' + esc(no) + ' وهتتأكد بعد مطابقة تقرير المبيعات.</p>'}
       <div class="msg ok">قول للعميل: النقاط هتتفعل وتقدر تستبدلها بعد ${LOYALTY.holdDays || 14} يوم من الفاتورة (بعد فترة الاستبدال والاسترجاع).</div>
+      ${refHint ? `<div class="msg ok">🎁 عميل مدعو من زميل (فاتورة ${refHint.next} من ${refHint.of}): زميله هياخد رصيد بعد المطابقة.</div>` : ''}
       ${data.customer_has_app ? '' : '<div class="msg warn">العميل لسه معندوش التطبيق. خليه يعمل سكان للـQR ويسجّل بنفس رقم الجوال علشان يشوف نقاطه.</div>'}
       <button class="btn" onclick="closeResult()">فاتورة جديدة</button>`);
     resetEarn();
@@ -319,6 +337,7 @@ $('#checkForm').addEventListener('submit', e => {
     }
     $('#uValue').textContent = num(data.value_sar) + ' ريال';
     $('#uPoints').textContent = num(data.points);
+    $('#uCredit').hidden = data.kind !== 'credit'; $('#uPointsRow').hidden = data.kind === 'credit';
     $('#uPhone').textContent = '•••' + data.phone_last3;
     $('#uTotal').value = ''; $('#uNo').value = '';
     $('#checkForm').hidden = true; $('#useBox').hidden = false;

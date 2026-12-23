@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#005a4c">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=7">
+<link rel="stylesheet" href="assets/app.css?v=8">
 <style>
   .wrap{max-width:980px}
   header.top .row{max-width:980px}
@@ -79,6 +79,7 @@
       <button data-t="cust">العملاء</button>
       <button data-t="cash">الكاشيرات</button>
       <button data-t="gifts">الهدايا</button>
+      <button data-t="refs">الإحالات</button>
       <button data-t="rules">الإعدادات</button>
       <button data-t="staff">الموظفين</button>
       <button data-t="log">السجل</button>
@@ -174,7 +175,7 @@ async function load() {
       const { data, error } = await sb.rpc('admin_dashboard', { p_company_code: company.code, p_from: $('#rFrom').value, p_to: $('#rTo').value });
       if (error) throw error; dash = data;
     }
-    ({ dash: renderDash, cust: renderCust, cash: renderCash, gifts: renderGifts, rules: renderRules, staff: renderStaff, log: renderLog })[tab]();
+    ({ dash: renderDash, cust: renderCust, cash: renderCash, gifts: renderGifts, refs: renderRefs, rules: renderRules, staff: renderStaff, log: renderLog })[tab]();
   } catch (e) { P.innerHTML = `<section class="card"><div class="msg err">${esc(errText(e))}</div></section>`; }
 }
 
@@ -375,6 +376,86 @@ async function renderGifts() {
   $('#gAdd').onclick = () => { $('#gT tbody').insertAdjacentHTML('beforeend', row({ active: true, sort_order: 9 })); bind(); };
 }
 
+// ---------- referrals ----------
+async function renderRefs() {
+  const { data, error } = await sb.rpc('admin_referrals', { p_company_code: company.code });
+  if (error) throw error;
+  const S = data.settings, K = data.kpi;
+  const cost = K.sales ? Math.round(K.earned / K.sales * 1000) / 10 : 0;
+  const f = (id, label, v, hint, mode = 'decimal') => `<div><label for="${id}">${label}</label><input id="${id}" class="ltr" inputmode="${mode}" value="${v}"><div class="hint2">${hint}</div></div>`;
+  P.innerHTML = `
+  <section class="card">
+    <h2>التسويق بالإحالة (ادعُ زملاءك)</h2>
+    <div class="stats">
+      <div class="stat big"><div class="n">${num(K.referred_customers)}</div><div class="l">عميل سجّل بكود زميل · ${num(K.buying_customers)} منهم اشتروا</div></div>
+      <div class="stat"><div class="n">${num(K.sales)}</div><div class="l">مشتريات الفواتير المحسوبة (ريال)</div></div>
+      <div class="stat"><div class="n">${num(K.earned)}</div><div class="l">رصيد إحالة اتصرف (ريال)</div></div>
+      <div class="stat"><div class="n">${cost}%</div><div class="l">التكلفة من المشتريات</div></div>
+      <div class="stat"><div class="n">${num(K.spent)}</div><div class="l">اتخصم فعلاً عند الكاشير (ريال)</div></div>
+      <div class="stat ${K.awaiting ? 'red' : ''}"><div class="n">${num(K.awaiting)}</div><div class="l">مكافآت مستنية موافقتك</div></div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>مكافآت مستنية موافقتك <span class="hint2">(أكبر من ${num(S.approval_over)} ريال، زي طلبيات الجملة)</span></h2>
+    <ul class="list">${data.pending.map(p => `<li style="display:block">
+      <div class="t">${num(p.amount)} ريال لـ ${esc(p.referrer || '')} <span class="ltr" style="display:inline-block">${esc(phone0(p.referrer_phone))}</span></div>
+      <div class="s">زميله ${esc(p.referred || '')} <span class="ltr" style="display:inline-block">${esc(phone0(p.referred_phone))}</span> اشترى بـ ${num(p.base)} ريال · فاتورة ${esc(p.invoice_no || '')} · ${esc(p.branch || '')} · فاتورة ${p.seq} · ${num(p.rate)}%</div>
+      <div class="row-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center">
+        <button class="btn mini" data-ap="${p.id}" style="margin:0">موافقة</button>
+        <input data-amt="${p.id}" class="ltr" inputmode="decimal" value="${p.amount}" style="width:110px;padding:8px">
+        <button class="btn ghost mini" data-apx="${p.id}" style="margin:0">موافقة بالمبلغ ده</button>
+        <button class="btn ghost mini" data-rj="${p.id}" style="margin:0;color:var(--bad)">رفض</button>
+      </div></li>`).join('') || '<li class="s">مفيش</li>'}</ul>
+  </section>
+  <section class="card">
+    <h2>أكتر العملاء دعوة ${xbtn('xRefs')}</h2>
+    <div class="tscroll"><table class="t"><thead><tr><th>العميل</th><th>الجوال</th><th>سجّلوا</th><th>اشتروا</th><th>مشترياتهم</th><th>النسبة</th><th>كسب</th><th>رصيده الحالي</th></tr></thead><tbody>
+      ${data.top.map(t => `<tr><td>${esc(t.name || '')}</td><td class="ltr">${esc(phone0(t.phone))}</td><td>${num(t.invited)}</td><td>${num(t.buyers)}</td><td>${num(t.sales)}</td>
+        <td>${t.sales >= S.tier_amount ? `<b style="color:var(--good)">${num(S.tier_rate)}% ✓</b>` : num(S.rate) + '%'}</td><td>${num(t.earned)}</td><td>${num(t.balance)}</td></tr>`).join('')
+        || '<tr><td colspan="8" class="hint2">مفيش لسه</td></tr>'}</tbody></table></div>
+  </section>
+  <section class="card">
+    <h2>تنبيهات تحتاج مراجعة</h2>
+    <ul class="list">${data.alerts.map(a => `<li><div><div class="t">⚠️ ${num(a.invoices)} فواتير لزملاء نفس الشخص في يوم واحد</div>
+      <div class="s">${esc(a.day)} · الكاشير ${esc(a.cashier || '')} · ${esc(a.branch || '')} · اللي دعاهم ${esc(a.referrer || '')} •••${esc(a.referrer_phone4)}</div></div></li>`).join('') || '<li class="s">مفيش</li>'}</ul>
+  </section>
+  <section class="card">
+    <h2>إعدادات الإحالة</h2>
+    <label style="display:flex;gap:10px;align-items:center;margin-top:0"><input type="checkbox" id="qOn" style="width:auto" ${S.enabled ? 'checked' : ''}> البرنامج شغال (العملاء شايفين «ادعُ زملاءك»)</label>
+    <div class="grid3" style="margin-top:10px">
+      ${f('qRate', 'نسبة المكافأة %', +S.rate, 'رصيد بالريال للي دعا')}
+      ${f('qInv', 'من أول كام فاتورة لكل زميل', S.invoices, '', 'numeric')}
+      ${f('qTier', 'المستوى: مجموع مشتريات الزملاء', +S.tier_amount, 'بالريال')}
+      ${f('qTierR', 'النسبة بعد المستوى %', +S.tier_rate, 'على الإحالات اللي بعده')}
+      ${f('qAppr', 'موافقتك لأي مكافأة أكبر من', +S.approval_over, 'بالريال')}
+      ${f('qDays', 'الكود يتكتب خلال كام يوم من التسجيل', S.apply_days, 'وقبل أول فاتورة', 'numeric')}
+    </div>
+    <div class="hint2" style="margin-top:8px">الرصيد بيتفعّل بعد فترة الاسترجاع (${S.hold_days} يوم) زي النقاط، والمرتجع بيخصم منه تلقائي. الأرقام الممنوعة مينفعش تدعي ولا تتدعى. مفيش حد شهري.</div>
+    <button class="btn" id="qSave">حفظ الإعدادات</button><div id="qMsg" hidden></div>
+  </section>`;
+  const decide = (id, ok, amount) => async () => {
+    const { error } = await sb.rpc('admin_referral_decide', { p_company_code: company.code, p_id: +id, p_approve: ok, p_amount: amount });
+    if (error) return alert(errText(error));
+    renderRefs();
+  };
+  $$('[data-ap]').forEach(b => b.onclick = () => busy(b, decide(b.dataset.ap, true, null)));
+  $$('[data-apx]').forEach(b => b.onclick = () => {
+    const v = parseFloat(toLatin($(`[data-amt="${b.dataset.apx}"]`).value));
+    if (!(v >= 0)) return alert('اكتب المبلغ');
+    busy(b, decide(b.dataset.apx, true, v));
+  });
+  $$('[data-rj]').forEach(b => b.onclick = () => { if (confirm('ترفض المكافأة دي؟')) busy(b, decide(b.dataset.rj, false, null)); });
+  $('#xRefs').onclick = () => exportXlsx('الإحالات', data.top.map(t => ({ 'العميل': t.name, 'الجوال': phone0(t.phone), 'سجّلوا': t.invited, 'اشتروا': t.buyers, 'مشترياتهم': +t.sales, 'كسب': +t.earned, 'رصيده': +t.balance })));
+  $('#qSave').onclick = () => busy($('#qSave'), async () => {
+    const v = id => +toLatin($(id).value).trim();
+    const { error } = await sb.rpc('admin_referral_settings', { p_company_code: company.code, p_s: {
+      enabled: $('#qOn').checked, rate: v('#qRate'), invoices: v('#qInv'), tier_amount: v('#qTier'), tier_rate: v('#qTierR'),
+      approval_over: v('#qAppr'), apply_days: v('#qDays') } });
+    if (error) return showMsg($('#qMsg'), errText(error));
+    showMsg($('#qMsg'), 'اتحفظت ✓ واتسجلت في السجل', 'ok');
+  });
+}
+
 // ---------- rules + blocked ----------
 async function renderRules() {
   const { data, error } = await sb.rpc('admin_settings', { p_company_code: company.code });
@@ -471,7 +552,7 @@ async function renderStaff() {
 
 // ---------- audit log ----------
 const ACT = {
-  invoice_registered: 'فاتورة اتسجلت', invoice_confirmed: 'فاتورة اتأكدت', invoice_rejected: 'فاتورة اترفضت', redemption_issued: 'كود خصم اتطلع',
+  invoice_registered: 'فاتورة اتسجلت', invoice_confirmed: 'فاتورة اتأكدت', invoice_rejected: 'فاتورة اترفضت', redemption_issued: 'كود خصم اتطلع', referral_applied: 'عميل سجّل بكود زميل', referral_earned: 'رصيد إحالة اتحسب', referral_approved: 'مكافأة إحالة اتوافق عليها', referral_rejected: 'مكافأة إحالة اترفضت', referral_settings: 'إعدادات الإحالة اتغيرت', credit_code_issued: 'كود رصيد إحالة اتطلع',
   redemption_used: 'خصم اتنفذ', gift_issued: 'كود هدية اتطلع', gift_given: 'هدية اتسلمت', return_registered: 'مرتجع من الكاشير', return_linked: 'مرتجع ربطه المراجع',
   report_uploaded: 'تقرير اترفع', blocked_phone_attempt: 'محاولة برقم ممنوع', points_adjusted: 'تعديل نقاط من الإدارة', customer_frozen: 'إيقاف عميل',
   customer_unfrozen: 'فك إيقاف عميل', rules_updated: 'تغيير القواعد', reward_saved: 'تعديل هدية', phone_blocked: 'رقم اتمنع', phone_unblocked: 'رقم اتشال من الممنوعين',

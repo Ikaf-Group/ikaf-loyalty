@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Addlast">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=7">
+<link rel="stylesheet" href="assets/app.css?v=8">
 <style>
   [dir=ltr] input.ltr{text-align:left}
   .langbtn{min-width:64px}
@@ -37,6 +37,18 @@
   .cartbar{margin-top:12px;padding:12px;border-radius:14px;background:var(--accent-soft);display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700;color:var(--brand)}
   .cartbar .btn{width:auto;margin:0;padding:10px 16px}
   .gift.locked .ic{opacity:.5}
+  .refban{background:var(--accent-soft);border:1.5px dashed var(--good);color:var(--brand);border-radius:14px;padding:12px;text-align:center;font-weight:800;margin:0 0 8px}
+  .refban small{display:block;font-weight:500;color:var(--ink2);margin-top:2px}
+  .vtabs{display:flex;gap:6px;background:#fff;border-radius:14px;padding:5px;box-shadow:var(--shadow);margin-bottom:14px}
+  .vtabs button{flex:1;border:0;background:none;border-radius:10px;padding:10px 4px;font-weight:700;color:var(--ink2);cursor:pointer}
+  .vtabs button.on{background:var(--brand);color:#fff}
+  .rhero{background:linear-gradient(135deg,#004b3f,#007360);color:#fff;border-radius:18px;padding:18px;margin-bottom:14px}
+  .rhero h2{margin:0 0 6px;font-size:20px}.rhero p{margin:0;opacity:.88;font-size:14px}
+  .rcode{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;color:var(--brand);border-radius:12px;padding:10px 14px;margin-top:14px;font-weight:800;font-size:22px;letter-spacing:2px;direction:ltr}
+  .rcode button{border:0;background:var(--accent-soft);color:var(--brand);border-radius:10px;padding:6px 12px;font-weight:700;font-size:14px;letter-spacing:0;cursor:pointer}
+  .btn.wa{background:#25D366}
+  .rbar{height:10px;background:#e3ebe8;border-radius:99px;overflow:hidden;margin:10px 0 6px}
+  .rbar i{display:block;height:100%;background:linear-gradient(90deg,#ED1C24,#ff6a6f);border-radius:99px}
   .welcome{background:var(--accent-soft);color:var(--brand);border-radius:12px;padding:10px 12px;font-weight:700;margin:0 0 6px;text-align:center}
 </style>
 </head>
@@ -71,10 +83,13 @@
     <form id="authForm" autocomplete="on">
       <div id="signupOnly" hidden>
         <div class="welcome" id="welcomeLine" hidden></div>
+        <div class="refban" id="refBanner" hidden></div>
         <label for="aName" data-t="name"></label>
         <input id="aName" autocomplete="name">
         <label for="aPhone" data-t="phoneForCashier"></label>
         <input id="aPhone" type="tel" inputmode="tel" class="ltr" placeholder="05XXXXXXXX" autocomplete="tel">
+        <label for="aRef" data-t="refCodeOpt"></label>
+        <input id="aRef" class="ltr" autocapitalize="characters" autocomplete="off" placeholder="ADD-XXXX">
       </div>
       <label for="aEmail" data-t="email"></label>
       <input id="aEmail" type="email" class="ltr" autocomplete="email" required>
@@ -173,7 +188,21 @@ const T = {
     bonus: 'هدية الترحيب', bonusWait: 'تُفعَّل مع أول فاتورة', welcomeWait: n => `🎁 لديك ${n} نقطة هدية ترحيب، تُفعَّل مع أول فاتورة`,
     tabDiscount: 'خصم', tabGifts: 'هدايا', giftsHint: 'اختر الهدايا والعدد، ثم اعرض الكود للكاشير في المعرض.',
     choose: 'اختر', total: (p, a) => `المجموع ${p} من ${a} نقطة`, giftCode: 'أنشئ كود الهدايا', left: n => `باقي ${n} نقطة`, giftItem: n => 'هدية: ' + n,
-    giftValue: (n, p) => `هدايا: ${n} · ${p} نقطة`, giftUsed: n => `✓ استلمت هداياك: ${n}`, noGifts: 'لا توجد هدايا متاحة حالياً.'
+    giftValue: (n, p) => `هدايا: ${n} · ${p} نقطة`, giftUsed: n => `✓ استلمت هداياك: ${n}`, noGifts: 'لا توجد هدايا متاحة حالياً.',
+    vWallet: 'رصيدي', vInvite: 'ادعُ زملاءك', refCodeOpt: 'كود الدعوة (اختياري)',
+    refBanner: n => `🎁 ${n} دعاك لبرنامج النقاط`, refBannerSub: 'سجّل الآن واحصل على نقاط على كل مشترياتك',
+    invTitle: 'ادعُ زملاءك واكسب رصيداً 🎁',
+    invHow: (r, n) => `تحصل على ${r}% رصيداً بالريال من أول ${n} فواتير لكل زميل يسجّل بكودك، وتستخدمه في أي فرع.`,
+    copy: 'نسخ', copied: 'تم النسخ ✓', shareWa: 'مشاركة على واتساب',
+    shareMsg: (n, link) => `${n ? n + ' يدعوك' : 'أدعوك'} لبرنامج نقاط ادلاست 🎁 سجّل من الرابط واحصل على نقاط على كل مشترياتك:\n${link}`,
+    credit: 'رصيد الإحالة', sar: 'ريال', creditHeld: (v, d) => `+${v} ريال تُفعَّل ${d}`, creditAwait: v => `${v} ريال بانتظار موافقة الإدارة`,
+    useCredit: 'استخدم الرصيد', creditAmount: 'المبلغ بالريال', creditNone: 'لا يوجد رصيد متاح بعد. ادعُ زملاءك وسيظهر رصيدك هنا بعد مشترياتهم.',
+    tierLine: (p, a) => `مشتريات زملائك: ${p} من ${a} ريال`, tierHint: r => `عند الوصول تصبح مكافأتك على الإحالات الجديدة ${r}%`,
+    tierDone: r => `🎉 وصلت للمستوى الأعلى: مكافأتك الآن ${r}% على كل إحالة جديدة`,
+    friends: 'زملاؤك', noFriends: 'لم يسجّل أحد بكودك بعد. شارك الرابط مع زملائك.',
+    fUsed: (u, n) => `${u} من ${n} فواتير`, fNone: 'لم يشترِ بعد', fAwait: 'بانتظار الموافقة', fHeld: d => `تُفعَّل ${d}`,
+    haveCode: 'عندك كود دعوة من زميل؟', applyCode: 'تأكيد الكود', applied: n => `✓ تم تسجيل دعوتك من ${n}`, invitedBy: n => `دعاك ${n}`,
+    creditValue: s => `رصيد إحالة: ${s} ريال خصم`, refOff: 'برنامج الدعوة غير متاح حالياً.'
   },
   en: {
     tagline: 'Every 10 SAR = 1 point · Every 10 points = 1 SAR off', hello: n => 'Hello ' + n, yourPoints: 'Your points',
@@ -203,7 +232,21 @@ const T = {
     bonus: 'Welcome gift', bonusWait: 'Unlocks with your first invoice', welcomeWait: n => `🎁 You have ${n} welcome points, unlocked with your first invoice`,
     tabDiscount: 'Discount', tabGifts: 'Gifts', giftsHint: 'Pick your gifts and how many, then show the code to the cashier in store.',
     choose: 'Choose', total: (p, a) => `Total ${p} of ${a} points`, giftCode: 'Get gift code', left: n => `${n} points to go`, giftItem: n => 'Gift: ' + n,
-    giftValue: (n, p) => `Gifts: ${n} · ${p} points`, giftUsed: n => `✓ You received: ${n}`, noGifts: 'No gifts available right now.'
+    giftValue: (n, p) => `Gifts: ${n} · ${p} points`, giftUsed: n => `✓ You received: ${n}`, noGifts: 'No gifts available right now.',
+    vWallet: 'My balance', vInvite: 'Invite & earn', refCodeOpt: 'Invitation code (optional)',
+    refBanner: n => `🎁 ${n} invited you to the points program`, refBannerSub: 'Sign up now and earn points on every purchase',
+    invTitle: 'Invite colleagues and earn credit 🎁',
+    invHow: (r, n) => `You get ${r}% back as SAR credit on the first ${n} invoices of every colleague who signs up with your code. Use it in any branch.`,
+    copy: 'Copy', copied: 'Copied ✓', shareWa: 'Share on WhatsApp',
+    shareMsg: (n, link) => `${n ? n + ' invites you' : 'Join me'} to the ADDLAST points program 🎁 Sign up with this link and earn points on every purchase:\n${link}`,
+    credit: 'Referral credit', sar: 'SAR', creditHeld: (v, d) => `+${v} SAR unlocks ${d}`, creditAwait: v => `${v} SAR awaiting approval`,
+    useCredit: 'Use credit', creditAmount: 'Amount in SAR', creditNone: 'No credit yet. Invite colleagues and your credit shows here after they shop.',
+    tierLine: (p, a) => `Your colleagues' purchases: ${p} of ${a} SAR`, tierHint: r => `Once you reach it, you earn ${r}% on new referrals`,
+    tierDone: r => `🎉 Top level reached: you now earn ${r}% on every new referral`,
+    friends: 'Your colleagues', noFriends: 'No one has signed up with your code yet. Share your link with colleagues.',
+    fUsed: (u, n) => `${u} of ${n} invoices`, fNone: 'No purchase yet', fAwait: 'Awaiting approval', fHeld: d => `Unlocks ${d}`,
+    haveCode: 'Got an invitation code from a colleague?', applyCode: 'Apply code', applied: n => `✓ Invitation from ${n} saved`, invitedBy: n => `Invited by ${n}`,
+    creditValue: s => `Referral credit: ${s} SAR off`, refOff: 'The invitation program is not available right now.'
   }
 };
 // database / auth messages shown to customers, in English
@@ -222,7 +265,16 @@ const DB_EN = {
   'لازم تأكد إيميلك': 'Please confirm your email first',
   'الإيميل ده عنده حساب': 'This email already has an account, please log in',
   'مفيش اتصال': 'No internet connection, please try again',
-  'محاولات كتير': 'Too many attempts, please wait a minute'
+  'محاولات كتير': 'Too many attempts, please wait a minute',
+  'كود الدعوة غير صحيح': 'Invalid invitation code',
+  'مينفعش تستخدم كودك انت': 'You cannot use your own code',
+  'حسابك مسجل عليه كود دعوة': 'An invitation code is already saved on your account',
+  'كود الدعوة بيتكتب قبل أول فاتورة': 'The invitation code can only be added before your first invoice',
+  'كود الدعوة بيتكتب خلال': 'The invitation code can only be added in the first days after signing up',
+  'مينفعش تتبادلوا الدعوة': 'You cannot invite each other',
+  'الرقم ده مش مسموح له في برنامج الدعوة': 'This number cannot join the invitation program',
+  'برنامج الدعوة مش متاح': 'The invitation program is not available right now',
+  'اكتب المبلغ': 'Enter the amount you want to use'
 };
 const DB_AR = {   // our Egyptian-dialect DB messages, in plain Arabic for customers
   'الرقم ده مربوط بحساب تاني': 'هذا الرقم مرتبط بحساب آخر، تواصل مع خدمة العملاء',
@@ -236,10 +288,23 @@ const DB_AR = {   // our Egyptian-dialect DB messages, in plain Arabic for custo
   'لازم تأكد إيميلك': 'يجب تأكيد بريدك الإلكتروني أولاً',
   'الإيميل ده عنده حساب': 'هذا البريد لديه حساب بالفعل، ادخل من «دخول»',
   'مفيش اتصال': 'لا يوجد اتصال بالإنترنت، حاول مرة أخرى',
-  'محاولات كتير': 'محاولات كثيرة، انتظر دقيقة ثم حاول مرة أخرى'
+  'محاولات كتير': 'محاولات كثيرة، انتظر دقيقة ثم حاول مرة أخرى',
+  'كود الدعوة غير صحيح': 'كود الدعوة غير صحيح',
+  'مينفعش تستخدم كودك انت': 'لا يمكنك استخدام كودك الخاص',
+  'حسابك مسجل عليه كود دعوة': 'حسابك مسجّل عليه كود دعوة بالفعل',
+  'كود الدعوة بيتكتب قبل أول فاتورة': 'كود الدعوة يُضاف قبل أول فاتورة فقط',
+  'كود الدعوة بيتكتب خلال': 'كود الدعوة يُضاف خلال الأيام الأولى من التسجيل فقط',
+  'مينفعش تتبادلوا الدعوة': 'لا يمكن تبادل الدعوة بين شخصين',
+  'الرقم ده مش مسموح له في برنامج الدعوة': 'هذا الرقم غير مسموح له في برنامج الدعوة',
+  'برنامج الدعوة مش متاح': 'برنامج الدعوة غير متاح حالياً',
+  'اكتب المبلغ': 'اكتب المبلغ الذي تريد استخدامه'
 };
 let lang = localStorage.getItem('lang') || 'ar';
-let rtab = 'discount', cart = {};
+let rtab = 'discount', cart = {}, view = 'wallet', refData = null;
+// invitation link: ?ref=CODE is kept until the account is linked, then applied once
+(() => { const r = new URLSearchParams(location.search).get('ref'); if (r) { localStorage.setItem('ref', r.toUpperCase().trim()); localStorage.setItem('ref_at', Date.now()); } })();
+const pendingRef = () => { const r = localStorage.getItem('ref'); const at = +localStorage.getItem('ref_at') || 0;
+  if (r && Date.now() - at > 30 * 864e5) { localStorage.removeItem('ref'); return null; } return r; };
 let mode = 'login', wallet = null, current = LOYALTY.company, codeTimer = null, codePoll = null, liveCode = null;
 const t = (k, ...a) => { const v = T[lang][k]; return typeof v === 'function' ? v(...a) : v; };
 function errT(e) {
@@ -255,6 +320,7 @@ function applyLang() {
   $('#langBtn').textContent = lang === 'ar' ? 'English' : 'العربية';
   $('#authBtn').textContent = mode === 'signup' ? t('createAccount') : t('login');
   $('#welcomeLine').hidden = !LOYALTY.welcome; if (LOYALTY.welcome) $('#welcomeLine').textContent = t('welcomeSignup', LOYALTY.welcome);
+  if (refInfo) { $('#refBanner').hidden = false; $('#refBanner').innerHTML = esc(t('refBanner', refInfo.name)) + `<small>${esc(t('refBannerSub'))}</small>`; }
   $('#hello').textContent = wallet ? (wallet.full_name ? t('hello', wallet.full_name) : t('yourPoints')) : t('tagline');
   if (wallet) renderWallet();
 }
@@ -271,6 +337,13 @@ const GIFT_ICON = n => {
   return f ? `<img src="assets/gifts/${f}.svg" alt="" width="48" height="48">` : '🎁';
 };
 
+let refInfo = null;
+async function loadRefInfo() {
+  const r = pendingRef(); if (!r) return;
+  $('#aRef').value = r;
+  const { data } = await sb.rpc('referral_code_info', { p_code: r });
+  if (data && data.valid) { refInfo = data; applyLang(); }
+}
 // ---------- auth ----------
 $$('[data-auth]').forEach(b => b.addEventListener('click', () => {
   mode = b.dataset.auth;
@@ -288,6 +361,8 @@ $('#authForm').addEventListener('submit', e => {
     if (mode === 'signup') {
       const phone = toLatin($('#aPhone').value).replace(/\D/g, '');
       const name = $('#aName').value.trim();
+      const refTyped = $('#aRef').value.trim().toUpperCase();
+      if (refTyped) { localStorage.setItem('ref', refTyped); localStorage.setItem('ref_at', Date.now()); }
       if (!/^(05\d{8}|5\d{8}|9665\d{8})$/.test(phone)) return showMsg($('#authMsg'), t('badPhone'));
       if (password.length < 6) return showMsg($('#authMsg'), t('shortPass'));
       const { data, error } = await sb.auth.signUp({ email, password,
@@ -374,6 +449,14 @@ async function load() {
   if (!data.linked) { $('#linkCard').hidden = false; $('#wallet').hidden = true; applyLang(); return; }
 
   $('#linkCard').hidden = true;
+  const pr = pendingRef();
+  if (pr) {
+    const { data: info } = await sb.rpc('referral_code_info', { p_code: pr });
+    const co = info && info.valid ? info.company : LOYALTY.company;
+    const { error: e2 } = await sb.rpc('customer_apply_referral', { p_company_code: co, p_code: pr });
+    localStorage.removeItem('ref'); localStorage.removeItem('ref_at');
+    if (!e2) { view = 'invite'; current = co; }
+  }
   wallet = data;
   applyLang();
   maybeInstallHint();
@@ -397,9 +480,25 @@ function renderWallet() {
   if (cartTotal > c.available) { cart = {}; cartTotal = 0; }
   if (!rewards.length) rtab = 'discount';
   const welcomeWait = c.history.find(h => h.type === 'bonus' && h.status === 'pending');
+  const refOn = c.company.ref_enabled !== false;
+  if (!refOn) view = 'wallet';
+  const vt = refOn ? `<div class="vtabs"><button data-view="wallet" class="${view === 'wallet' ? 'on' : ''}">${t('vWallet')}</button>
+      <button data-view="invite" class="${view === 'invite' ? 'on' : ''}">${t('vInvite')}${c.credit_available > 0 ? ` · ${num(c.credit_available)}` : ''}</button></div>` : '';
+  if (view === 'invite') {
+    $('#wallet').innerHTML = (list.length > 1 ? `<div class="ctabs">${list.map(x => `<button data-co="${esc(x.company.code)}" class="${x.company.code === current ? 'on' : ''}">${esc(cname(x.company))}</button>`).join('')}</div>` : '')
+      + vt + `<div id="inviteBox">${refData && refData.code_co === c.company.code ? '' : '<div class="card center"><span class="spin"></span></div>'}</div>`;
+    $('#wallet').hidden = false;
+    $$('[data-co]').forEach(b => b.addEventListener('click', () => { current = b.dataset.co; refData = null; renderWallet(); }));
+    $$('[data-view]').forEach(b => b.addEventListener('click', () => { view = b.dataset.view; renderWallet(); }));
+    if (refData && refData.code_co === c.company.code) renderInvite(c);
+    loadInvite(c);
+    if (c.active_code && $('#codeSheet').hidden) openCode(c.active_code);
+    return;
+  }
   const hist = c.history.filter(h => !(h.status === 'void' && (h.type === 'redeem' || c.history.some(x => x !== h && x.note === h.note && x.status !== 'void'))));
   $('#wallet').innerHTML = `
     ${list.length > 1 ? `<div class="ctabs">${list.map(x => `<button data-co="${esc(x.company.code)}" class="${x.company.code === current ? 'on' : ''}">${esc(cname(x.company))}</button>`).join('')}</div>` : ''}
+    ${vt}
     <div class="card center">
       <div class="hint" style="margin:0">${t('available')}</div>
       <div class="big">${num(c.available)} <span style="font-size:20px">${t('points')}</span></div>
@@ -451,7 +550,8 @@ function renderWallet() {
     </div>`;
   $('#wallet').hidden = false;
 
-  $$('[data-co]').forEach(b => b.addEventListener('click', () => { current = b.dataset.co; renderWallet(); }));
+  $$('[data-co]').forEach(b => b.addEventListener('click', () => { current = b.dataset.co; refData = null; renderWallet(); }));
+  $$('[data-view]').forEach(b => b.addEventListener('click', () => { view = b.dataset.view; renderWallet(); }));
   $$('[data-rt]').forEach(b => b.addEventListener('click', () => { rtab = b.dataset.rt; renderWallet(); }));
   $$('[data-plus]').forEach(b => b.addEventListener('click', () => { cart[b.dataset.plus] = (cart[b.dataset.plus] || 0) + 1; renderWallet(); }));
   $$('[data-minus]').forEach(b => b.addEventListener('click', () => { cart[b.dataset.minus] = Math.max(0, (cart[b.dataset.minus] || 0) - 1); renderWallet(); }));
@@ -472,6 +572,74 @@ function renderWallet() {
   if (c.active_code && $('#codeSheet').hidden) openCode(c.active_code);
 }
 
+async function loadInvite(c) {
+  const { data, error } = await sb.rpc('customer_referral', { p_company_code: c.company.code });
+  if (view !== 'invite' || current !== c.company.code) return;
+  if (error) { $('#inviteBox').innerHTML = `<div class="card"><div class="msg err">${esc(errT(error))}</div></div>`; return; }
+  const was = refData && JSON.stringify(refData);
+  data.code_co = c.company.code; refData = data;
+  if (was !== JSON.stringify(refData) || !$('#inviteBox .rhero, #inviteBox .card')) renderInvite(c);
+}
+
+function renderInvite(c) {
+  const r = refData, box = $('#inviteBox'); if (!box) return;
+  if (!r.enabled || !r.code) { box.innerHTML = `<div class="card">${t('refOff')}</div>`; return; }
+  const link = location.origin + location.pathname + '?ref=' + encodeURIComponent(r.code);
+  const top = r.current_rate >= r.tier_rate && r.tier_rate > r.rate;
+  const pct = Math.min(100, Math.round(r.tier_progress / Math.max(r.tier_amount, 1) * 100));
+  box.innerHTML = `
+    <div class="rhero"><h2>${t('invTitle')}</h2><p>${esc(t('invHow', num(r.current_rate), r.invoices))}</p>
+      <div class="rcode"><span>${esc(r.code)}</span><button type="button" id="copyBtn">${t('copy')}</button></div>
+      <button class="btn wa" id="waBtn" style="margin-top:10px">${t('shareWa')}</button></div>
+    <div class="card">
+      <div class="hint" style="margin:0;font-weight:700">${t('credit')}</div>
+      <div class="big" style="font-size:34px">${num(r.available)} <span style="font-size:18px">${t('sar')}</span></div>
+      ${r.held > 0 ? `<div><span class="pill ok">${t('creditHeld', num(r.held), fmtDay(r.next_release))}</span></div>` : ''}
+      ${r.awaiting > 0 ? `<div style="margin-top:6px"><span class="pill pending">${t('creditAwait', num(r.awaiting))}</span></div>` : ''}
+      ${r.available >= 1 ? `<label for="cAmt">${t('creditAmount')}</label>
+        <input id="cAmt" inputmode="decimal" class="ltr" value="${r.available}">
+        <button class="btn" id="creditBtn">${t('useCredit')}</button><div id="creditMsg" hidden></div>`
+        : `<p class="hint" style="margin-bottom:0">${t('creditNone')}</p>`}
+    </div>
+    ${r.tier_rate > r.rate ? `<div class="card">${top ? `<b>${t('tierDone', num(r.tier_rate))}</b>` : `
+      <b>${t('tierLine', num(r.tier_progress), num(r.tier_amount))}</b>
+      <div class="rbar"><i style="width:${pct}%"></i></div><div class="hint" style="margin:0">${t('tierHint', num(r.tier_rate))}</div>`}</div>` : ''}
+    <div class="card"><h2>${t('friends')}</h2>
+      <ul class="list">${r.friends.map(f => `<li><div><div class="t">${esc(f.name)}</div>
+          <div class="s">${f.used ? t('fUsed', f.used, r.invoices) : t('fNone')}</div></div>
+          ${f.awaiting ? `<span class="pill pending">${t('fAwait')}</span>`
+            : f.held > 0 && f.release_date ? `<span class="pill pending">+${num(f.earned)} · ${t('fHeld', fmtDay(f.release_date))}</span>`
+            : f.earned > 0 ? `<div class="pts plus">+${num(f.earned)} ${t('sar')}</div>` : ''}</li>`).join('')
+        || `<li class="s">${t('noFriends')}</li>`}</ul></div>
+    ${r.referred_by ? `<p class="hint center">${esc(t('invitedBy', r.referred_by))}</p>` : r.can_apply ? `<div class="card">
+      <label for="applyRef" style="margin-top:0">${t('haveCode')}</label>
+      <input id="applyRef" class="ltr" autocapitalize="characters" placeholder="ADD-XXXX">
+      <button class="btn ghost" id="applyBtn">${t('applyCode')}</button><div id="applyMsg" hidden></div></div>` : ''}`;
+  $('#copyBtn').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(link); } catch (e) {}
+    $('#copyBtn').textContent = t('copied'); setTimeout(() => { if ($('#copyBtn')) $('#copyBtn').textContent = t('copy'); }, 1800);
+  });
+  $('#waBtn').addEventListener('click', () => {
+    const msg = t('shareMsg', wallet.full_name || '', link);
+    if (navigator.share && /iphone|ipad|android/i.test(navigator.userAgent)) navigator.share({ text: msg }).catch(() => {});
+    else window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+  });
+  if ($('#creditBtn')) $('#creditBtn').addEventListener('click', () => busy($('#creditBtn'), async () => {
+    showMsg($('#creditMsg'));
+    const amt = parseFloat(toLatin($('#cAmt').value).replace(',', '.')) || 0;
+    const { data, error } = await sb.rpc('customer_create_credit_redemption', { p_company_code: c.company.code, p_amount: amt });
+    if (error) return showMsg($('#creditMsg'), errT(error));
+    data.credit_before = +(r.available - data.value_sar).toFixed(2);
+    openCode(data);
+  }));
+  if ($('#applyBtn')) $('#applyBtn').addEventListener('click', () => busy($('#applyBtn'), async () => {
+    showMsg($('#applyMsg'));
+    const { data, error } = await sb.rpc('customer_apply_referral', { p_company_code: c.company.code, p_code: $('#applyRef').value });
+    if (error) return showMsg($('#applyMsg'), errT(error));
+    showMsg($('#applyMsg'), t('applied', data.referred_by), 'ok'); setTimeout(() => loadInvite(c), 1500);
+  }));
+}
+
 function redeem(c) {
   showMsg($('#redeemMsg'));
   const p = parseInt(toLatin($('#rPoints').value)) || 0;
@@ -483,9 +651,12 @@ function redeem(c) {
 }
 
 function openCode(code) {
+  if (code.kind === 'credit' && code.credit_before == null && wallet) {
+    const wc = wallet.companies.find(x => x.company.code === current); code.credit_before = wc ? +wc.credit_available : null;
+  }
   liveCode = code;
   $('#codeText').textContent = code.code;
-  $('#codeValue').textContent = code.reward_name
+  $('#codeValue').textContent = code.kind === 'credit' ? t('creditValue', num(code.value_sar)) : code.reward_name
     ? t('giftValue', lang === 'ar' ? code.reward_name : (code.reward_name_en || code.reward_name), num(code.points))
     : t('codeValue', num(code.points), num(code.value_sar));
   showMsg($('#codeMsg'));
@@ -504,7 +675,9 @@ function openCode(code) {
     if (!data || !data.linked) return;
     const c = data.companies.find(x => x.company.code === current);
     if (c && !c.active_code) {
-      const used = c.history.find(h => h.type === 'redeem' && h.ref === liveCode.code && h.status === 'confirmed');
+      const used = liveCode.kind === 'credit'
+        ? c.credit_available <= (liveCode.credit_before ?? c.credit_available) + 0.005
+        : c.history.find(h => h.type === 'redeem' && h.ref === liveCode.code && h.status === 'confirmed');
       wallet = data;
       finishCode(used ? 'used' : 'expired');
     }
@@ -516,13 +689,13 @@ function finishCode(how) {
   $('#codeCancel').hidden = true;
   const gift = liveCode.reward_name && (lang === 'ar' ? liveCode.reward_name : (liveCode.reward_name_en || liveCode.reward_name));
   showMsg($('#codeMsg'), how === 'used' ? (gift ? t('giftUsed', gift) : t('used', num(liveCode.value_sar))) : t('expired'), how === 'used' ? 'ok' : 'warn');
-  setTimeout(() => { $('#codeSheet').hidden = true; load(); }, 2600);
+  setTimeout(() => { $('#codeSheet').hidden = true; refData = null; load(); }, 2600);
 }
 
 $('#codeCancel').addEventListener('click', async () => {
   await sb.rpc('customer_cancel_redemption', { p_code: liveCode.code });
   clearInterval(codeTimer); clearInterval(codePoll);
-  $('#codeSheet').hidden = true; load();
+  $('#codeSheet').hidden = true; refData = null; load();
 });
 
 // ---------- install ----------
@@ -541,7 +714,8 @@ $('#installClose').addEventListener('click', () => { localStorage.setItem('insta
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 document.addEventListener('visibilitychange', () => { if (!document.hidden && wallet && $('#codeSheet').hidden) load(); });
 applyLang();
-load();
+loadRefInfo();
+load().then(() => { if (pendingRef() && !$('#authCard').hidden) $('[data-auth="signup"]').click(); });
 </script>
 </body>
 </html>

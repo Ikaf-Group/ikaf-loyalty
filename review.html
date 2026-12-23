@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#005a4c">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=7">
+<link rel="stylesheet" href="assets/app.css?v=8">
 <style>
   .wrap{max-width:860px}
   header.top .row{max-width:860px}
@@ -80,6 +80,7 @@
       <button data-tab="red">استبدالات</button>
       <button data-tab="gifts">هدايا</button>
       <button data-tab="returns">مرتجعات</button>
+      <button data-tab="refs">إحالات</button>
       <button data-tab="blocked">ممنوعة</button>
     </div>
     <section class="card"><ul class="list" id="list"></ul></section>
@@ -278,6 +279,19 @@ async function loadList() {
       <li><div><div class="t">🎁 ${esc(r.reward_name)} · ${esc(branches[r.branch_id] || '')}</div>
         <div class="s">${when(r.used_at)} · ${esc(r.code)} · ${num(r.points)} نقطة${r.invoice_no ? ' · مستند ' + esc(r.invoice_no) : ''}</div>
         <div class="reason" style="color:var(--ink)">${esc(r.gift_note || '')}</div></div></li>`).join('') || '<li class="s">مفيش هدايا اتسلمت لسه</li>';
+  } else if (tab === 'refs') {
+    const { data, error } = await sb.rpc('review_referrals', { p_company_code: company.code, p_days: 60 });
+    if (error) { L.innerHTML = `<li class="s">${esc(errText(error))}</li>`; return; }
+    const ST = { confirmed: ['ok', 'اتأهلت'], awaiting_approval: ['pending', 'مستنية موافقة الأدمن'], rejected: ['void', 'اترفضت'], void: ['void', 'اتلغت مع الفاتورة'] };
+    const rows = data.rows || [];
+    L.innerHTML = `<li class="s">الرصيد بيتحسب لوحده لما فاتورة العميل المدعو تتطابق مع التقرير، وبيتفعّل للي دعاه بعد فترة الاسترجاع. مفيش حاجة مطلوبة منك هنا، ده للعلم والمتابعة.</li>`
+      + rows.map(r => `
+      <li><div><div class="t">${r.kind === 'reverse' ? '↩ مرتجع على' : ''} فاتورة ${esc(r.invoice_no || '')} · ${esc(r.branch || '')}${r.seq ? ` · فاتورة ${r.seq} للعميل` : ''}</div>
+        <div class="s">${esc(r.invoice_date || '')} · العميل ${esc(r.referred)} •••${esc(r.referred_phone4 || '')} · دعاه ${esc(r.referrer)} •••${esc(r.referrer_phone4 || '')}</div>
+        <div class="s">${num(r.rate)}% من ${num(r.base)} ريال${r.release_date && r.kind === 'earn' ? ' · يتفعّل ' + esc(r.release_date) : ''}${r.note && /اتعدلت|مرتجع/.test(r.note) ? ' · ' + esc(r.note.replace(/^إحالة · فاتورة \d+ · ?/, '')) : ''}</div></div>
+        <div style="text-align:left"><div class="pts ${r.amount < 0 ? 'minus' : 'plus'}">${r.amount > 0 ? '+' : ''}${num(r.amount)} ريال</div>
+        ${r.kind === 'earn' ? `<span class="pill ${ST[r.status][0]}">${ST[r.status][1]}</span>` : ''}</div></li>`).join('')
+      + (rows.length ? '' : '<li class="s">مفيش إحالات في آخر 60 يوم</li>');
   } else if (tab === 'returns') {
     const { data, error } = await sb.rpc('review_returns', { p_company_code: company.code });
     if (error) { L.innerHTML = `<li class="s">${esc(errText(error))}</li>`; return; }
