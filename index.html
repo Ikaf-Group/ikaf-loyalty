@@ -37,6 +37,9 @@
   .cartbar{margin-top:12px;padding:12px;border-radius:14px;background:var(--accent-soft);display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700;color:var(--brand)}
   .cartbar .btn{width:auto;margin:0;padding:10px 16px}
   .gift.locked .ic{opacity:.5}
+  .agree{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-weight:500;font-size:14px;line-height:1.6;cursor:pointer}
+  .agree input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--brand)}
+  .agree a{color:var(--brand);font-weight:700}
   .refban{background:var(--accent-soft);border:1.5px dashed var(--good);color:var(--brand);border-radius:14px;padding:12px;text-align:center;font-weight:800;margin:0 0 8px}
   .refban small{display:block;font-weight:500;color:var(--ink2);margin-top:2px}
   .vtabs{display:flex;gap:6px;background:#fff;border-radius:14px;padding:5px;box-shadow:var(--shadow);margin-bottom:14px}
@@ -90,6 +93,7 @@
         <input id="aPhone" type="tel" inputmode="tel" class="ltr" placeholder="05XXXXXXXX" autocomplete="tel">
         <label for="aRef" data-t="refCodeOpt"></label>
         <input id="aRef" class="ltr" autocapitalize="characters" autocomplete="off" placeholder="ADD-XXXX">
+        <label class="agree"><input type="checkbox" id="aPrivacy"> <span id="aPrivacyTxt"></span></label>
       </div>
       <label for="aEmail" data-t="email"></label>
       <input id="aEmail" type="email" class="ltr" autocomplete="email" required>
@@ -125,6 +129,14 @@
     </form>
   </section>
 
+  <section class="card" id="privacyCard" hidden>
+    <h2 data-t="privTitle"></h2>
+    <p class="hint" style="margin-top:0" data-t="privBody"></p>
+    <label class="agree"><input type="checkbox" id="pAgree"> <span id="pAgreeTxt"></span></label>
+    <button class="btn" id="pBtn" data-t="privContinue"></button>
+    <div id="pMsg" hidden></div>
+  </section>
+
   <section class="card" id="linkCard" hidden>
     <h2 data-t="linkTitle"></h2>
     <p class="hint" style="margin-top:0" data-t="linkHint"></p>
@@ -141,6 +153,7 @@
   <section id="wallet" hidden></section>
 
   <footer class="foot" data-t="footer"></footer>
+  <p class="center" style="margin:6px 0 24px"><a id="privLink" href="privacy.html" style="color:var(--ink2);font-size:13px"></a></p>
 </main>
 
 <div class="overlay" id="codeSheet" hidden>
@@ -189,6 +202,8 @@ const T = {
     tabDiscount: 'خصم', tabGifts: 'هدايا', giftsHint: 'اختر الهدايا والعدد، ثم اعرض الكود للكاشير في المعرض.',
     choose: 'اختر', total: (p, a) => `المجموع ${p} من ${a} نقطة`, giftCode: 'أنشئ كود الهدايا', left: n => `باقي ${n} نقطة`, giftItem: n => 'هدية: ' + n,
     giftValue: (n, p) => `هدايا: ${n} · ${p} نقطة`, giftUsed: n => `✓ استلمت هداياك: ${n}`, noGifts: 'لا توجد هدايا متاحة حالياً.',
+    agreeHtml: u => `أوافق على <a href="${u}" target="_blank">سياسة الخصوصية</a> وطريقة استخدام بياناتي في برنامج النقاط`, mustAgree: 'لازم توافق على سياسة الخصوصية علشان تكمل',
+    privTitle: 'سياسة الخصوصية', privBody: 'قبل ما تكمل، اطّلع على طريقة جمع بياناتك واستخدامها في برنامج النقاط، ووافق عليها.', privContinue: 'متابعة',
     vWallet: 'رصيدي', vInvite: 'ادعُ زملاءك', refCodeOpt: 'كود الدعوة (اختياري)',
     refBanner: n => `🎁 ${n} دعاك لبرنامج النقاط`, refBannerSub: 'سجّل الآن واحصل على نقاط على كل مشترياتك',
     invTitle: 'ادعُ زملاءك واكسب رصيداً 🎁',
@@ -233,6 +248,8 @@ const T = {
     tabDiscount: 'Discount', tabGifts: 'Gifts', giftsHint: 'Pick your gifts and how many, then show the code to the cashier in store.',
     choose: 'Choose', total: (p, a) => `Total ${p} of ${a} points`, giftCode: 'Get gift code', left: n => `${n} points to go`, giftItem: n => 'Gift: ' + n,
     giftValue: (n, p) => `Gifts: ${n} · ${p} points`, giftUsed: n => `✓ You received: ${n}`, noGifts: 'No gifts available right now.',
+    agreeHtml: u => `I agree to the <a href="${u}" target="_blank">Privacy Policy</a> and how my data is used in the points program`, mustAgree: 'Please accept the Privacy Policy to continue',
+    privTitle: 'Privacy Policy', privBody: 'Before you continue, please read how your data is collected and used in the points program, and accept it.', privContinue: 'Continue',
     vWallet: 'My balance', vInvite: 'Invite & earn', refCodeOpt: 'Invitation code (optional)',
     refBanner: n => `🎁 ${n} invited you to the points program`, refBannerSub: 'Sign up now and earn points on every purchase',
     invTitle: 'Invite colleagues and earn credit 🎁',
@@ -301,6 +318,8 @@ const DB_AR = {   // our Egyptian-dialect DB messages, in plain Arabic for custo
 };
 let lang = localStorage.getItem('lang') || 'ar';
 let rtab = 'discount', cart = {}, view = 'wallet', refData = null;
+const PRIVACY_VERSION = 'v1';
+const privUrl = () => 'privacy.html?lang=' + lang;
 // invitation link: ?ref=CODE is kept until the account is linked, then applied once
 (() => { const r = new URLSearchParams(location.search).get('ref'); if (r) { localStorage.setItem('ref', r.toUpperCase().trim()); localStorage.setItem('ref_at', Date.now()); } })();
 const pendingRef = () => { const r = localStorage.getItem('ref'); const at = +localStorage.getItem('ref_at') || 0;
@@ -320,6 +339,8 @@ function applyLang() {
   $('#langBtn').textContent = lang === 'ar' ? 'English' : 'العربية';
   $('#authBtn').textContent = mode === 'signup' ? t('createAccount') : t('login');
   $('#welcomeLine').hidden = !LOYALTY.welcome; if (LOYALTY.welcome) $('#welcomeLine').textContent = t('welcomeSignup', LOYALTY.welcome);
+  $('#privLink').textContent = lang === 'ar' ? 'سياسة الخصوصية' : 'Privacy Policy'; $('#privLink').href = privUrl();
+  $('#aPrivacyTxt').innerHTML = t('agreeHtml', privUrl()); $('#pAgreeTxt').innerHTML = t('agreeHtml', privUrl());
   if (refInfo) { $('#refBanner').hidden = false; $('#refBanner').innerHTML = esc(t('refBanner', refInfo.name)) + `<small>${esc(t('refBannerSub'))}</small>`; }
   $('#hello').textContent = wallet ? (wallet.full_name ? t('hello', wallet.full_name) : t('yourPoints')) : t('tagline');
   if (wallet) renderWallet();
@@ -365,8 +386,9 @@ $('#authForm').addEventListener('submit', e => {
       if (refTyped) { localStorage.setItem('ref', refTyped); localStorage.setItem('ref_at', Date.now()); }
       if (!/^(05\d{8}|5\d{8}|9665\d{8})$/.test(phone)) return showMsg($('#authMsg'), t('badPhone'));
       if (password.length < 6) return showMsg($('#authMsg'), t('shortPass'));
+      if (!$('#aPrivacy').checked) return showMsg($('#authMsg'), t('mustAgree'));
       const { data, error } = await sb.auth.signUp({ email, password,
-        options: { data: { phone, full_name: name }, emailRedirectTo: location.origin + location.pathname } });
+        options: { data: { phone, full_name: name, privacy: PRIVACY_VERSION, privacy_at: new Date().toISOString() }, emailRedirectTo: location.origin + location.pathname } });
       if (error) return showMsg($('#authMsg'), errT(error));
       if (!data.session) return showMsg($('#authMsg'), t('checkEmail'), 'ok');
     } else {
@@ -415,9 +437,19 @@ $('#resetForm').addEventListener('submit', e => {
 
 function showAuth() {
   $('#authCard').hidden = false; $('#wallet').hidden = true; $('#linkCard').hidden = true; $('#logout').hidden = true;
-  $('#forgotCard').hidden = true; $('#resetCard').hidden = true;
+  $('#forgotCard').hidden = true; $('#resetCard').hidden = true; $('#privacyCard').hidden = true;
   applyLang();
 }
+
+$('#pBtn').addEventListener('click', () => {
+  showMsg($('#pMsg'));
+  if (!$('#pAgree').checked) return showMsg($('#pMsg'), t('mustAgree'));
+  busy($('#pBtn'), async () => {
+    const { error } = await sb.rpc('customer_accept_privacy', { p_version: PRIVACY_VERSION });
+    if (error) return showMsg($('#pMsg'), errT(error));
+    $('#privacyCard').hidden = true; load();
+  });
+});
 
 $('#linkForm').addEventListener('submit', e => {
   e.preventDefault(); showMsg($('#linkMsg'));
@@ -449,6 +481,12 @@ async function load() {
   if (!data.linked) { $('#linkCard').hidden = false; $('#wallet').hidden = true; applyLang(); return; }
 
   $('#linkCard').hidden = true;
+  if (data.privacy_version !== PRIVACY_VERSION) {
+    const meta = s.session.user.user_metadata || {};
+    if (meta.privacy === PRIVACY_VERSION) await sb.rpc('customer_accept_privacy', { p_version: PRIVACY_VERSION });
+    else { $('#privacyCard').hidden = false; $('#wallet').hidden = true; applyLang(); return; }
+  }
+  $('#privacyCard').hidden = true;
   const pr = pendingRef();
   if (pr) {
     const { data: info } = await sb.rpc('referral_code_info', { p_code: pr });
