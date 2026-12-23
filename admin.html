@@ -253,8 +253,21 @@ function renderCash() {
 }
 
 // ---------- customers ----------
+async function loadMarketing() {
+  const { data, error } = await sb.rpc('admin_marketing_list', { p_company_code: company.code });
+  const box = $('#mktBox'); if (!box) return;
+  if (error) { box.textContent = errText(error); return; }
+  const n = data.rows.length, pct = data.total ? Math.round(n / data.total * 100) : 0;
+  box.innerHTML = `<div class="stats" style="margin-bottom:10px"><div class="stat"><div class="n">${num(n)}</div><div class="l">عميل وافق على استقبال العروض</div></div>
+    <div class="stat"><div class="n">${pct}%</div><div class="l">من عملاء الشركة (${num(data.total)})</div></div></div>
+    <p class="hint2" style="margin:0 0 10px">الموافقة اختيارية ومتسجلة بتاريخها، والعميل يقدر يوقفها من التطبيق. أي حملة عروض تتبعت للأسماء دي بس.</p>
+    <button class="btn ghost mini" id="xMkt" style="width:auto" ${n ? '' : 'disabled'}>تصدير إكسل</button>`;
+  if (n) $('#xMkt').onclick = () => exportXlsx('الموافقين على العروض', data.rows.map(r => ({ 'الاسم': r.name, 'الجوال': phone0(r.phone), 'الإيميل': r.email, 'تاريخ الموافقة': (r.since || '').slice(0, 10) })));
+}
+
 function renderCust() {
   const C = dash.customers;
+  setTimeout(loadMarketing, 0);
   P.innerHTML = `
   <section class="card">
     <h2>دوّر على عميل</h2>
@@ -262,6 +275,10 @@ function renderCust() {
       <div style="flex:0"><button class="btn mini" type="submit" style="padding:12px 18px">بحث</button></div></form>
     <div id="cMsg" hidden></div>
     <div id="cBox"></div>
+  </section>
+  <section class="card">
+    <h2>العملاء الموافقين على العروض</h2>
+    <div id="mktBox" class="hint2">...</div>
   </section>
   <section class="card">
     <h2>أكتر العملاء شراء في الفترة</h2>
@@ -552,7 +569,7 @@ async function renderStaff() {
 
 // ---------- audit log ----------
 const ACT = {
-  invoice_registered: 'فاتورة اتسجلت', invoice_confirmed: 'فاتورة اتأكدت', invoice_rejected: 'فاتورة اترفضت', redemption_issued: 'كود خصم اتطلع', referral_applied: 'عميل سجّل بكود زميل', referral_earned: 'رصيد إحالة اتحسب', referral_approved: 'مكافأة إحالة اتوافق عليها', referral_rejected: 'مكافأة إحالة اترفضت', referral_settings: 'إعدادات الإحالة اتغيرت', credit_code_issued: 'كود رصيد إحالة اتطلع',
+  invoice_registered: 'فاتورة اتسجلت', invoice_confirmed: 'فاتورة اتأكدت', invoice_rejected: 'فاتورة اترفضت', redemption_issued: 'كود خصم اتطلع', marketing_opt_in: 'عميل وافق على العروض', marketing_opt_out: 'عميل أوقف العروض', privacy_accepted: 'عميل وافق على سياسة الخصوصية', referral_applied: 'عميل سجّل بكود زميل', referral_earned: 'رصيد إحالة اتحسب', referral_approved: 'مكافأة إحالة اتوافق عليها', referral_rejected: 'مكافأة إحالة اترفضت', referral_settings: 'إعدادات الإحالة اتغيرت', credit_code_issued: 'كود رصيد إحالة اتطلع',
   redemption_used: 'خصم اتنفذ', gift_issued: 'كود هدية اتطلع', gift_given: 'هدية اتسلمت', return_registered: 'مرتجع من الكاشير', return_linked: 'مرتجع ربطه المراجع',
   report_uploaded: 'تقرير اترفع', blocked_phone_attempt: 'محاولة برقم ممنوع', points_adjusted: 'تعديل نقاط من الإدارة', customer_frozen: 'إيقاف عميل',
   customer_unfrozen: 'فك إيقاف عميل', rules_updated: 'تغيير القواعد', reward_saved: 'تعديل هدية', phone_blocked: 'رقم اتمنع', phone_unblocked: 'رقم اتشال من الممنوعين',

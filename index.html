@@ -39,6 +39,10 @@
   .gift.locked .ic{opacity:.5}
   .agree{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-weight:500;font-size:14px;line-height:1.6;cursor:pointer}
   .agree input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--brand)}
+  input.sw{appearance:none;-webkit-appearance:none;width:50px!important;height:30px!important;border-radius:99px;background:#cfdad6;position:relative;cursor:pointer;transition:background .2s;flex:none}
+  input.sw:after{content:"";position:absolute;top:4px;inset-inline-start:4px;width:22px;height:22px;border-radius:50%;background:#fff;transition:inset-inline-start .2s}
+  input.sw:checked{background:var(--brand)}
+  input.sw:checked:after{inset-inline-start:24px}
   .agree a{color:var(--brand);font-weight:700}
   .refban{background:var(--accent-soft);border:1.5px dashed var(--good);color:var(--brand);border-radius:14px;padding:12px;text-align:center;font-weight:800;margin:0 0 8px}
   .refban small{display:block;font-weight:500;color:var(--ink2);margin-top:2px}
@@ -94,6 +98,7 @@
         <label for="aRef" data-t="refCodeOpt"></label>
         <input id="aRef" class="ltr" autocapitalize="characters" autocomplete="off" placeholder="ADD-XXXX">
         <label class="agree"><input type="checkbox" id="aPrivacy"> <span id="aPrivacyTxt"></span></label>
+        <label class="agree"><input type="checkbox" id="aMkt"> <span data-t="mktAgree"></span></label>
       </div>
       <label for="aEmail" data-t="email"></label>
       <input id="aEmail" type="email" class="ltr" autocomplete="email" required>
@@ -133,6 +138,7 @@
     <h2 data-t="privTitle"></h2>
     <p class="hint" style="margin-top:0" data-t="privBody"></p>
     <label class="agree"><input type="checkbox" id="pAgree"> <span id="pAgreeTxt"></span></label>
+    <label class="agree"><input type="checkbox" id="pMkt"> <span data-t="mktAgree"></span></label>
     <button class="btn" id="pBtn" data-t="privContinue"></button>
     <div id="pMsg" hidden></div>
   </section>
@@ -153,6 +159,13 @@
   <section id="wallet" hidden></section>
 
   <footer class="foot" data-t="footer"></footer>
+  <section class="card" id="mktCard" hidden>
+    <label class="agree" style="margin-top:0;justify-content:space-between;align-items:center">
+      <span><b data-t="mktTitle"></b><br><span class="hint" style="margin:0" data-t="mktHint"></span></span>
+      <input type="checkbox" id="mktToggle" class="sw">
+    </label>
+    <div id="mktMsg" hidden></div>
+  </section>
   <p class="center" style="margin:6px 0 24px"><a id="privLink" href="privacy.html" style="color:var(--ink2);font-size:13px"></a></p>
 </main>
 
@@ -203,6 +216,8 @@ const T = {
     choose: 'اختر', total: (p, a) => `المجموع ${p} من ${a} نقطة`, giftCode: 'أنشئ كود الهدايا', left: n => `باقي ${n} نقطة`, giftItem: n => 'هدية: ' + n,
     giftValue: (n, p) => `هدايا: ${n} · ${p} نقطة`, giftUsed: n => `✓ استلمت هداياك: ${n}`, noGifts: 'لا توجد هدايا متاحة حالياً.',
     agreeHtml: u => `أوافق على <a href="${u}" target="_blank">سياسة الخصوصية</a> وطريقة استخدام بياناتي في برنامج النقاط`, mustAgree: 'لازم توافق على سياسة الخصوصية علشان تكمل',
+    mktAgree: 'أوافق على استقبال عروض وخصومات من ادلاست وشركات مجموعة إكاف (اختياري، وأقدر أوقفها في أي وقت)',
+    mktTitle: 'استقبال العروض', mktHint: 'عروض وخصومات من ادلاست وشركات مجموعة إكاف', mktOn: 'تم تفعيل العروض ✓', mktOff: 'تم إيقاف العروض',
     privTitle: 'سياسة الخصوصية', privBody: 'قبل ما تكمل، اطّلع على طريقة جمع بياناتك واستخدامها في برنامج النقاط، ووافق عليها.', privContinue: 'متابعة',
     vWallet: 'رصيدي', vInvite: 'ادعُ زملاءك', refCodeOpt: 'كود الدعوة (اختياري)',
     refBanner: n => `🎁 ${n} دعاك لبرنامج النقاط`, refBannerSub: 'سجّل الآن واحصل على نقاط على كل مشترياتك',
@@ -249,6 +264,8 @@ const T = {
     choose: 'Choose', total: (p, a) => `Total ${p} of ${a} points`, giftCode: 'Get gift code', left: n => `${n} points to go`, giftItem: n => 'Gift: ' + n,
     giftValue: (n, p) => `Gifts: ${n} · ${p} points`, giftUsed: n => `✓ You received: ${n}`, noGifts: 'No gifts available right now.',
     agreeHtml: u => `I agree to the <a href="${u}" target="_blank">Privacy Policy</a> and how my data is used in the points program`, mustAgree: 'Please accept the Privacy Policy to continue',
+    mktAgree: 'I agree to receive offers and discounts from ADDLAST and Ikaf group companies (optional, I can stop them any time)',
+    mktTitle: 'Receive offers', mktHint: 'Offers and discounts from ADDLAST and Ikaf group companies', mktOn: 'Offers turned on ✓', mktOff: 'Offers turned off',
     privTitle: 'Privacy Policy', privBody: 'Before you continue, please read how your data is collected and used in the points program, and accept it.', privContinue: 'Continue',
     vWallet: 'My balance', vInvite: 'Invite & earn', refCodeOpt: 'Invitation code (optional)',
     refBanner: n => `🎁 ${n} invited you to the points program`, refBannerSub: 'Sign up now and earn points on every purchase',
@@ -318,7 +335,7 @@ const DB_AR = {   // our Egyptian-dialect DB messages, in plain Arabic for custo
 };
 let lang = localStorage.getItem('lang') || 'ar';
 let rtab = 'discount', cart = {}, view = 'wallet', refData = null;
-const PRIVACY_VERSION = 'v1';
+const PRIVACY_VERSION = 'v2';
 const privUrl = () => 'privacy.html?lang=' + lang;
 // invitation link: ?ref=CODE is kept until the account is linked, then applied once
 (() => { const r = new URLSearchParams(location.search).get('ref'); if (r) { localStorage.setItem('ref', r.toUpperCase().trim()); localStorage.setItem('ref_at', Date.now()); } })();
@@ -388,7 +405,7 @@ $('#authForm').addEventListener('submit', e => {
       if (password.length < 6) return showMsg($('#authMsg'), t('shortPass'));
       if (!$('#aPrivacy').checked) return showMsg($('#authMsg'), t('mustAgree'));
       const { data, error } = await sb.auth.signUp({ email, password,
-        options: { data: { phone, full_name: name, privacy: PRIVACY_VERSION, privacy_at: new Date().toISOString() }, emailRedirectTo: location.origin + location.pathname } });
+        options: { data: { phone, full_name: name, privacy: PRIVACY_VERSION, privacy_at: new Date().toISOString(), marketing: $('#aMkt').checked }, emailRedirectTo: location.origin + location.pathname } });
       if (error) return showMsg($('#authMsg'), errT(error));
       if (!data.session) return showMsg($('#authMsg'), t('checkEmail'), 'ok');
     } else {
@@ -437,7 +454,7 @@ $('#resetForm').addEventListener('submit', e => {
 
 function showAuth() {
   $('#authCard').hidden = false; $('#wallet').hidden = true; $('#linkCard').hidden = true; $('#logout').hidden = true;
-  $('#forgotCard').hidden = true; $('#resetCard').hidden = true; $('#privacyCard').hidden = true;
+  $('#forgotCard').hidden = true; $('#resetCard').hidden = true; $('#privacyCard').hidden = true; $('#mktCard').hidden = true;
   applyLang();
 }
 
@@ -447,8 +464,17 @@ $('#pBtn').addEventListener('click', () => {
   busy($('#pBtn'), async () => {
     const { error } = await sb.rpc('customer_accept_privacy', { p_version: PRIVACY_VERSION });
     if (error) return showMsg($('#pMsg'), errT(error));
+    if ($('#pMkt').checked) await sb.rpc('customer_set_marketing', { p_on: true });
     $('#privacyCard').hidden = true; load();
   });
+});
+
+$('#mktToggle').addEventListener('change', async () => {
+  const on = $('#mktToggle').checked; showMsg($('#mktMsg'));
+  const { error } = await sb.rpc('customer_set_marketing', { p_on: on });
+  if (error) { $('#mktToggle').checked = !on; return showMsg($('#mktMsg'), errT(error)); }
+  if (wallet) wallet.marketing = on;
+  showMsg($('#mktMsg'), t(on ? 'mktOn' : 'mktOff'), 'ok'); setTimeout(() => showMsg($('#mktMsg')), 2500);
 });
 
 $('#linkForm').addEventListener('submit', e => {
@@ -483,10 +509,14 @@ async function load() {
   $('#linkCard').hidden = true;
   if (data.privacy_version !== PRIVACY_VERSION) {
     const meta = s.session.user.user_metadata || {};
-    if (meta.privacy === PRIVACY_VERSION) await sb.rpc('customer_accept_privacy', { p_version: PRIVACY_VERSION });
-    else { $('#privacyCard').hidden = false; $('#wallet').hidden = true; applyLang(); return; }
+    if (meta.privacy === PRIVACY_VERSION) {
+      await sb.rpc('customer_accept_privacy', { p_version: PRIVACY_VERSION });
+      if (meta.marketing === true && !data.marketing) { await sb.rpc('customer_set_marketing', { p_on: true }); data.marketing = true; }
+    }
+    else { $('#privacyCard').hidden = false; $('#mktCard').hidden = true; $('#wallet').hidden = true; applyLang(); return; }
   }
   $('#privacyCard').hidden = true;
+  $('#mktCard').hidden = false; $('#mktToggle').checked = !!data.marketing;
   const pr = pendingRef();
   if (pr) {
     const { data: info } = await sb.rpc('referral_code_info', { p_code: pr });
