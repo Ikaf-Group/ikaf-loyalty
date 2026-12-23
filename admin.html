@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#005a4c">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=8">
+<link rel="stylesheet" href="assets/app.css?v=9">
 <style>
   .wrap{max-width:980px}
   header.top .row{max-width:980px}
@@ -80,6 +80,7 @@
       <button data-t="cash">الكاشيرات</button>
       <button data-t="gifts">الهدايا</button>
       <button data-t="refs">الإحالات</button>
+      <button data-t="offers">العروض</button>
       <button data-t="rules">الإعدادات</button>
       <button data-t="staff">الموظفين</button>
       <button data-t="log">السجل</button>
@@ -175,7 +176,7 @@ async function load() {
       const { data, error } = await sb.rpc('admin_dashboard', { p_company_code: company.code, p_from: $('#rFrom').value, p_to: $('#rTo').value });
       if (error) throw error; dash = data;
     }
-    ({ dash: renderDash, cust: renderCust, cash: renderCash, gifts: renderGifts, refs: renderRefs, rules: renderRules, staff: renderStaff, log: renderLog })[tab]();
+    ({ dash: renderDash, cust: renderCust, cash: renderCash, gifts: renderGifts, refs: renderRefs, offers: renderOffers, rules: renderRules, staff: renderStaff, log: renderLog })[tab]();
   } catch (e) { P.innerHTML = `<section class="card"><div class="msg err">${esc(errText(e))}</div></section>`; }
 }
 
@@ -473,6 +474,106 @@ async function renderRefs() {
   });
 }
 
+// ---------- offers + push ----------
+let editOffer = null;
+async function shrinkImage(file) {
+  const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(file); });
+  const w = Math.min(1200, img.naturalWidth), h = Math.round(img.naturalHeight * w / img.naturalWidth);
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(img, 0, 0, w, h);
+  return new Promise(ok => cv.toBlob(ok, 'image/jpeg', 0.82));
+}
+async function renderOffers() {
+  const { data, error } = await sb.rpc('admin_offers', { p_company_code: company.code });
+  if (error) throw error;
+  const today = new Date().toISOString().slice(0, 10);
+  const live = o => o.active && o.starts_on <= today && (!o.ends_on || o.ends_on >= today);
+  const e = editOffer || { audience: 'company', active: true, starts_on: today };
+  P.innerHTML = `
+  <section class="card">
+    <h2>العروض والإشعارات</h2>
+    <div class="stats">
+      <div class="stat"><div class="n">${num(data.opted_in)}</div><div class="l">عميل من عملاء ${esc(company.name)} موافق على العروض</div></div>
+      <div class="stat"><div class="n">${num(data.devices)}</div><div class="l">جهاز مفعّل عليه الإشعارات</div></div>
+      <div class="stat"><div class="n">${num(data.opted_in_group)}</div><div class="l">موافقين في المجموعة كلها</div></div>
+      <div class="stat"><div class="n">${num(data.devices_group)}</div><div class="l">أجهزة في المجموعة كلها</div></div>
+    </div>
+    <p class="hint2" style="margin:10px 0 0">العروض بتظهر في التطبيق للموافقين على العروض بس. والإشعار بيوصل للي فعّلوا الإشعارات على موبايلاتهم.</p>
+  </section>
+  <section class="card" id="offerForm">
+    <h2>${e.id ? 'تعديل العرض' : 'عرض جديد'}</h2>
+    <div class="grid2">
+      <div><label for="oT">العنوان (عربي)</label><input id="oT" value="${esc(e.title || '')}" maxlength="80"></div>
+      <div><label for="oTe">Title (English)</label><input id="oTe" dir="ltr" value="${esc(e.title_en || '')}" maxlength="80"></div>
+      <div><label for="oB">التفاصيل (عربي)</label><textarea id="oB" rows="4" maxlength="600">${esc(e.body || '')}</textarea></div>
+      <div><label for="oBe">Details (English)</label><textarea id="oBe" rows="4" dir="ltr" maxlength="600">${esc(e.body_en || '')}</textarea></div>
+      <div><label for="oS">يبدأ من</label><input id="oS" type="date" value="${esc(e.starts_on || today)}"></div>
+      <div><label for="oE">لحد (اختياري)</label><input id="oE" type="date" value="${esc(e.ends_on || '')}"></div>
+      <div><label for="oA">مين يشوفه</label><select id="oA">
+        <option value="company" ${e.audience === 'company' ? 'selected' : ''}>عملاء ${esc(company.name)} بس</option>
+        <option value="group" ${e.audience === 'group' ? 'selected' : ''}>كل عملاء المجموعة الموافقين (تسويق متبادل)</option></select></div>
+      <div><label for="oI">صورة (اختياري)</label><input id="oI" type="file" accept="image/*">
+        <div id="oImgBox" style="margin-top:6px">${e.image_url ? `<img src="${esc(e.image_url)}" style="max-height:90px;border-radius:10px"> <a href="#" id="oImgDel" class="hint2">شيل الصورة</a>` : ''}</div></div>
+    </div>
+    <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="oOn" style="width:auto" ${e.active ? 'checked' : ''}> العرض شغال</label>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="oSave" style="width:auto;padding:12px 28px">حفظ العرض</button>
+      ${e.id ? '<button class="btn ghost" id="oCancel" style="width:auto;padding:12px 22px">إلغاء التعديل</button>' : ''}</div>
+    <div id="oMsg" hidden></div>
+  </section>
+  <section class="card">
+    <h2>العروض</h2>
+    <ul class="list">${data.offers.map(o => `<li style="display:block">
+      <div class="t">${esc(o.title)} ${live(o) ? '<span class="pill ok">ظاهر الآن</span>' : o.active ? '<span class="pill pending">مش في فترته</span>' : '<span class="pill void">موقوف</span>'}
+        ${o.audience === 'group' ? '<span class="pill">كل المجموعة</span>' : ''}</div>
+      <div class="s">من ${esc(o.starts_on)}${o.ends_on ? ' لحد ' + esc(o.ends_on) : ''}${o.pushed_at ? ` · آخر إشعار ${esc(o.pushed_at.slice(0, 10))} (${num(o.push_sent)} إجمالي)` : ''}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <button class="btn ghost mini" data-oe="${o.id}" style="margin:0">تعديل</button>
+        <button class="btn ghost mini" data-ot="${o.id}" style="margin:0">${o.active ? 'إيقاف' : 'تشغيل'}</button>
+        ${live(o) ? `<button class="btn mini" data-op="${o.id}" style="margin:0">🔔 ابعت إشعار</button>` : ''}
+      </div></li>`).join('') || '<li class="s">مفيش عروض لسه</li>'}</ul>
+  </section>`;
+  let imageUrl = e.image_url || null;
+  $('#oI').onchange = async () => {
+    const f = $('#oI').files[0]; if (!f) return;
+    showMsg($('#oMsg'), 'بيرفع الصورة...', 'ok');
+    try {
+      const blob = await shrinkImage(f);
+      const path = `${company.code}/${Date.now()}.jpg`;
+      const { error } = await sb.storage.from('offers').upload(path, blob, { contentType: 'image/jpeg' });
+      if (error) throw error;
+      imageUrl = sb.storage.from('offers').getPublicUrl(path).data.publicUrl;
+      $('#oImgBox').innerHTML = `<img src="${esc(imageUrl)}" style="max-height:90px;border-radius:10px">`; showMsg($('#oMsg'));
+    } catch (err) { showMsg($('#oMsg'), 'الصورة ما اترفعتش: ' + (err.message || err)); }
+  };
+  if ($('#oImgDel')) $('#oImgDel').onclick = ev => { ev.preventDefault(); imageUrl = null; $('#oImgBox').innerHTML = ''; };
+  if ($('#oCancel')) $('#oCancel').onclick = () => { editOffer = null; renderOffers(); };
+  $('#oSave').onclick = () => busy($('#oSave'), async () => {
+    const { error } = await sb.rpc('admin_save_offer', { p_company_code: company.code, p_o: {
+      id: e.id || null, title: $('#oT').value, title_en: $('#oTe').value, body: $('#oB').value, body_en: $('#oBe').value,
+      image_url: imageUrl, starts_on: $('#oS').value, ends_on: $('#oE').value, audience: $('#oA').value, active: $('#oOn').checked } });
+    if (error) return showMsg($('#oMsg'), errText(error));
+    editOffer = null; renderOffers();
+  });
+  $$('[data-oe]').forEach(b => b.onclick = () => { editOffer = data.offers.find(o => o.id === b.dataset.oe); renderOffers(); window.scrollTo(0, $('#offerForm').offsetTop - 20); });
+  $$('[data-ot]').forEach(b => b.onclick = () => busy(b, async () => {
+    const o = data.offers.find(x => x.id === b.dataset.ot);
+    const { error } = await sb.rpc('admin_save_offer', { p_company_code: company.code, p_o: { ...o, active: !o.active } });
+    if (error) return alert(errText(error));
+    renderOffers();
+  }));
+  $$('[data-op]').forEach(b => b.onclick = () => {
+    const o = data.offers.find(x => x.id === b.dataset.op);
+    const n = o.audience === 'group' ? data.devices_group : data.devices;
+    if (!n) return alert('مفيش لسه أجهزة مفعّل عليها الإشعارات.');
+    if (!confirm(`هيتبعت إشعار «${o.title}» لحد ${n} جهاز. تبعت؟`)) return;
+    busy(b, async () => {
+      const { data: r, error } = await sb.functions.invoke('send-offer-push', { body: { company_code: company.code, offer_id: o.id } });
+      if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (x) {} return alert('الإشعار ما اتبعتش: ' + m); }
+      alert(`اتبعت لـ ${r.sent} جهاز${r.removed ? ` · اتشال ${r.removed} جهاز مش شغال` : ''}${r.failed ? ` · ${r.failed} ما وصلش` : ''}`);
+      renderOffers();
+    });
+  });
+}
+
 // ---------- rules + blocked ----------
 async function renderRules() {
   const { data, error } = await sb.rpc('admin_settings', { p_company_code: company.code });
@@ -569,7 +670,7 @@ async function renderStaff() {
 
 // ---------- audit log ----------
 const ACT = {
-  invoice_registered: 'فاتورة اتسجلت', invoice_confirmed: 'فاتورة اتأكدت', invoice_rejected: 'فاتورة اترفضت', redemption_issued: 'كود خصم اتطلع', marketing_opt_in: 'عميل وافق على العروض', marketing_opt_out: 'عميل أوقف العروض', privacy_accepted: 'عميل وافق على سياسة الخصوصية', referral_applied: 'عميل سجّل بكود زميل', referral_earned: 'رصيد إحالة اتحسب', referral_approved: 'مكافأة إحالة اتوافق عليها', referral_rejected: 'مكافأة إحالة اترفضت', referral_settings: 'إعدادات الإحالة اتغيرت', credit_code_issued: 'كود رصيد إحالة اتطلع',
+  invoice_registered: 'فاتورة اتسجلت', invoice_confirmed: 'فاتورة اتأكدت', invoice_rejected: 'فاتورة اترفضت', redemption_issued: 'كود خصم اتطلع', offer_saved: 'عرض اتحفظ', offer_push: 'إشعار عرض اتبعت', marketing_opt_in: 'عميل وافق على العروض', marketing_opt_out: 'عميل أوقف العروض', privacy_accepted: 'عميل وافق على سياسة الخصوصية', referral_applied: 'عميل سجّل بكود زميل', referral_earned: 'رصيد إحالة اتحسب', referral_approved: 'مكافأة إحالة اتوافق عليها', referral_rejected: 'مكافأة إحالة اترفضت', referral_settings: 'إعدادات الإحالة اتغيرت', credit_code_issued: 'كود رصيد إحالة اتطلع',
   redemption_used: 'خصم اتنفذ', gift_issued: 'كود هدية اتطلع', gift_given: 'هدية اتسلمت', return_registered: 'مرتجع من الكاشير', return_linked: 'مرتجع ربطه المراجع',
   report_uploaded: 'تقرير اترفع', blocked_phone_attempt: 'محاولة برقم ممنوع', points_adjusted: 'تعديل نقاط من الإدارة', customer_frozen: 'إيقاف عميل',
   customer_unfrozen: 'فك إيقاف عميل', rules_updated: 'تغيير القواعد', reward_saved: 'تعديل هدية', phone_blocked: 'رقم اتمنع', phone_unblocked: 'رقم اتشال من الممنوعين',

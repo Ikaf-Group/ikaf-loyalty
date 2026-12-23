@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Addlast">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=8">
+<link rel="stylesheet" href="assets/app.css?v=9">
 <style>
   [dir=ltr] input.ltr{text-align:left}
   .langbtn{min-width:64px}
@@ -43,6 +43,14 @@
   input.sw:after{content:"";position:absolute;top:4px;inset-inline-start:4px;width:22px;height:22px;border-radius:50%;background:#fff;transition:inset-inline-start .2s}
   input.sw:checked{background:var(--brand)}
   input.sw:checked:after{inset-inline-start:24px}
+  .vtabs .dot{display:inline-block;min-width:18px;height:18px;line-height:18px;border-radius:99px;background:var(--pulse);color:#fff;font-size:11px;font-style:normal;padding:0 5px;margin-inline-start:4px}
+  .offer{padding:0;overflow:hidden}
+  .offer img{width:100%;display:block;max-height:240px;object-fit:cover}
+  .offer .in{padding:16px}
+  .offer .co{font-size:12px;font-weight:700;color:var(--good);margin-bottom:4px}
+  .offer h3{margin:0 0 6px;font-size:18px}
+  .offer p{margin:0;white-space:pre-line;color:var(--ink);font-size:15px;line-height:1.7}
+  .offer .till{margin-top:10px;font-size:12px;color:var(--ink2)}
   .agree a{color:var(--brand);font-weight:700}
   .refban{background:var(--accent-soft);border:1.5px dashed var(--good);color:var(--brand);border-radius:14px;padding:12px;text-align:center;font-weight:800;margin:0 0 8px}
   .refban small{display:block;font-weight:500;color:var(--ink2);margin-top:2px}
@@ -218,6 +226,12 @@ const T = {
     agreeHtml: u => `أوافق على <a href="${u}" target="_blank">سياسة الخصوصية</a> وطريقة استخدام بياناتي في برنامج النقاط`, mustAgree: 'لازم توافق على سياسة الخصوصية علشان تكمل',
     mktAgree: 'أوافق على استقبال عروض وخصومات من ادلاست وشركات مجموعة إكاف (اختياري، وأقدر أوقفها في أي وقت)',
     mktTitle: 'استقبال العروض', mktHint: 'عروض وخصومات من ادلاست وشركات مجموعة إكاف', mktOn: 'تم تفعيل العروض ✓', mktOff: 'تم إيقاف العروض',
+    vOffers: 'العروض', offersOffTitle: 'العروض مقفولة عندك', offersOffBody: 'فعّل استقبال العروض علشان تشوف عروض وخصومات ادلاست وشركات مجموعة إكاف هنا، وتقدر توقفها في أي وقت.',
+    offersOn: 'فعّل استقبال العروض', noOffers: 'لا توجد عروض حالياً. أول ما يكون فيه عرض جديد هيظهر هنا.', offerTill: d => `العرض ساري حتى ${d}`,
+    pushTitle: 'إشعارات العروض', pushOnBtn: 'فعّل الإشعارات', pushOffBtn: 'إيقاف الإشعارات على الجهاز ده', pushIsOn: 'الإشعارات شغالة على الجهاز ده ✓',
+    pushHint: 'يوصلك إشعار على موبايلك أول ما ينزل عرض جديد، حتى لو التطبيق مقفول.',
+    pushIos: 'على الآيفون: افتح التطبيق من Safari، دوس زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»، وافتحه من الأيقونة وفعّل الإشعارات من هنا.',
+    pushNo: 'المتصفح ده مش بيدعم الإشعارات.', pushDenied: 'الإشعارات مقفولة من إعدادات المتصفح للتطبيق ده. فعّلها من الإعدادات وارجع هنا.',
     privTitle: 'سياسة الخصوصية', privBody: 'قبل ما تكمل، اطّلع على طريقة جمع بياناتك واستخدامها في برنامج النقاط، ووافق عليها.', privContinue: 'متابعة',
     vWallet: 'رصيدي', vInvite: 'ادعُ زملاءك', refCodeOpt: 'كود الدعوة (اختياري)',
     refBanner: n => `🎁 ${n} دعاك لبرنامج النقاط`, refBannerSub: 'سجّل الآن واحصل على نقاط على كل مشترياتك',
@@ -266,6 +280,12 @@ const T = {
     agreeHtml: u => `I agree to the <a href="${u}" target="_blank">Privacy Policy</a> and how my data is used in the points program`, mustAgree: 'Please accept the Privacy Policy to continue',
     mktAgree: 'I agree to receive offers and discounts from ADDLAST and Ikaf group companies (optional, I can stop them any time)',
     mktTitle: 'Receive offers', mktHint: 'Offers and discounts from ADDLAST and Ikaf group companies', mktOn: 'Offers turned on ✓', mktOff: 'Offers turned off',
+    vOffers: 'Offers', offersOffTitle: 'Offers are turned off', offersOffBody: 'Turn on offers to see deals and discounts from ADDLAST and Ikaf group companies here. You can stop them any time.',
+    offersOn: 'Turn on offers', noOffers: 'No offers right now. New offers will show up here.', offerTill: d => `Valid until ${d}`,
+    pushTitle: 'Offer notifications', pushOnBtn: 'Turn on notifications', pushOffBtn: 'Turn off notifications on this device', pushIsOn: 'Notifications are on for this device ✓',
+    pushHint: 'Get a notification on your phone as soon as a new offer is out, even when the app is closed.',
+    pushIos: 'On iPhone: open the app in Safari, tap Share then "Add to Home Screen", open it from the icon and turn notifications on here.',
+    pushNo: 'This browser does not support notifications.', pushDenied: 'Notifications are blocked for this app in your browser settings. Allow them there and come back.',
     privTitle: 'Privacy Policy', privBody: 'Before you continue, please read how your data is collected and used in the points program, and accept it.', privContinue: 'Continue',
     vWallet: 'My balance', vInvite: 'Invite & earn', refCodeOpt: 'Invitation code (optional)',
     refBanner: n => `🎁 ${n} invited you to the points program`, refBannerSub: 'Sign up now and earn points on every purchase',
@@ -334,7 +354,7 @@ const DB_AR = {   // our Egyptian-dialect DB messages, in plain Arabic for custo
   'اكتب المبلغ': 'اكتب المبلغ الذي تريد استخدامه'
 };
 let lang = localStorage.getItem('lang') || 'ar';
-let rtab = 'discount', cart = {}, view = 'wallet', refData = null;
+let rtab = 'discount', cart = {}, view = new URLSearchParams(location.search).get('view') === 'offers' ? 'offers' : 'wallet', refData = null, offersData = null;
 const PRIVACY_VERSION = 'v2';
 const privUrl = () => 'privacy.html?lang=' + lang;
 // invitation link: ?ref=CODE is kept until the account is linked, then applied once
@@ -351,6 +371,7 @@ function errT(e) {
   return lang === 'ar' ? m : 'Something went wrong, please try again';
 }
 function applyLang() {
+  try { caches.open('prefs').then(c => c.put('/lang', new Response(lang))); } catch (e) {}
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   $$('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
   $('#langBtn').textContent = lang === 'ar' ? 'English' : 'العربية';
@@ -474,6 +495,8 @@ $('#mktToggle').addEventListener('change', async () => {
   const { error } = await sb.rpc('customer_set_marketing', { p_on: on });
   if (error) { $('#mktToggle').checked = !on; return showMsg($('#mktMsg'), errT(error)); }
   if (wallet) wallet.marketing = on;
+  if (!on) disablePush().catch(() => {});
+  offersData = null; loadOffers();
   showMsg($('#mktMsg'), t(on ? 'mktOn' : 'mktOff'), 'ok'); setTimeout(() => showMsg($('#mktMsg')), 2500);
 });
 
@@ -528,6 +551,7 @@ async function load() {
   wallet = data;
   applyLang();
   maybeInstallHint();
+  if (view !== 'offers') loadOffers();
 }
 
 // the main company always shows; other companies only once the customer has activity there
@@ -549,9 +573,22 @@ function renderWallet() {
   if (!rewards.length) rtab = 'discount';
   const welcomeWait = c.history.find(h => h.type === 'bonus' && h.status === 'pending');
   const refOn = c.company.ref_enabled !== false;
-  if (!refOn) view = 'wallet';
-  const vt = refOn ? `<div class="vtabs"><button data-view="wallet" class="${view === 'wallet' ? 'on' : ''}">${t('vWallet')}</button>
-      <button data-view="invite" class="${view === 'invite' ? 'on' : ''}">${t('vInvite')}${c.credit_available > 0 ? ` · ${num(c.credit_available)}` : ''}</button></div>` : '';
+  if (!refOn && view === 'invite') view = 'wallet';
+  const nOff = offersData && offersData.offers ? offersData.offers.length : 0;
+  const vt = `<div class="vtabs"><button data-view="wallet" class="${view === 'wallet' ? 'on' : ''}">${t('vWallet')}</button>
+      ${refOn ? `<button data-view="invite" class="${view === 'invite' ? 'on' : ''}">${t('vInvite')}${c.credit_available > 0 ? ` · ${num(c.credit_available)}` : ''}</button>` : ''}
+      <button data-view="offers" class="${view === 'offers' ? 'on' : ''}">${t('vOffers')}${nOff ? ` <i class="dot">${nOff}</i>` : ''}</button></div>`;
+  if (view === 'offers') {
+    $('#wallet').innerHTML = (list.length > 1 ? `<div class="ctabs">${list.map(x => `<button data-co="${esc(x.company.code)}" class="${x.company.code === current ? 'on' : ''}">${esc(cname(x.company))}</button>`).join('')}</div>` : '')
+      + vt + `<div id="offersBox">${offersData ? '' : '<div class="card center"><span class="spin"></span></div>'}</div>`;
+    $('#wallet').hidden = false;
+    $$('[data-co]').forEach(b => b.addEventListener('click', () => { current = b.dataset.co; renderWallet(); }));
+    $$('[data-view]').forEach(b => b.addEventListener('click', () => { view = b.dataset.view; renderWallet(); }));
+    if (offersData) renderOffers();
+    loadOffers();
+    if (c.active_code && $('#codeSheet').hidden) openCode(c.active_code);
+    return;
+  }
   if (view === 'invite') {
     $('#wallet').innerHTML = (list.length > 1 ? `<div class="ctabs">${list.map(x => `<button data-co="${esc(x.company.code)}" class="${x.company.code === current ? 'on' : ''}">${esc(cname(x.company))}</button>`).join('')}</div>` : '')
       + vt + `<div id="inviteBox">${refData && refData.code_co === c.company.code ? '' : '<div class="card center"><span class="spin"></span></div>'}</div>`;
@@ -638,6 +675,65 @@ function renderWallet() {
     $('#redeemBtn').addEventListener('click', () => redeem(c));
   }
   if (c.active_code && $('#codeSheet').hidden) openCode(c.active_code);
+}
+
+// ---------- offers + push ----------
+async function loadOffers() {
+  const { data, error } = await sb.rpc('customer_offers');
+  if (error) { if ($('#offersBox')) $('#offersBox').innerHTML = `<div class="card"><div class="msg err">${esc(errT(error))}</div></div>`; return; }
+  const was = JSON.stringify(offersData); offersData = data;
+  if (view === 'offers' && (was !== JSON.stringify(data) || !$('#offersBox .card'))) renderOffers();
+  else if (view !== 'offers' && was !== JSON.stringify(data)) renderWallet();
+}
+const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const isIosBrowser = () => /iphone|ipad|ipod/i.test(navigator.userAgent) && !(navigator.standalone || matchMedia('(display-mode: standalone)').matches);
+const b64u = s => { const p = '='.repeat((4 - s.length % 4) % 4); const r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...r].map(ch => ch.charCodeAt(0))); };
+async function currentSub() { if (!pushSupported()) return null; const reg = await navigator.serviceWorker.getRegistration(); return reg ? reg.pushManager.getSubscription() : null; }
+async function enablePush() {
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') throw new Error(t('pushDenied'));
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(LOYALTY.vapid) });
+  const j = sub.toJSON();
+  const { error } = await sb.rpc('customer_push_subscribe', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_ua: navigator.userAgent });
+  if (error) throw new Error(errT(error));
+}
+async function disablePush() {
+  const sub = await currentSub();
+  if (sub) { await sb.rpc('customer_push_unsubscribe', { p_endpoint: sub.endpoint }); await sub.unsubscribe().catch(() => {}); }
+}
+async function renderOffers() {
+  const box = $('#offersBox'); if (!box || !offersData) return;
+  const d = offersData;
+  if (!d.marketing) {
+    box.innerHTML = `<div class="card center"><div style="font-size:34px">🎁</div><h2>${t('offersOffTitle')}</h2><p class="hint">${t('offersOffBody')}</p>
+      <button class="btn" id="offOnBtn">${t('offersOn')}</button><div id="offMsg" hidden></div></div>`;
+    $('#offOnBtn').onclick = () => busy($('#offOnBtn'), async () => {
+      const { error } = await sb.rpc('customer_set_marketing', { p_on: true });
+      if (error) return showMsg($('#offMsg'), errT(error));
+      if (wallet) wallet.marketing = true; $('#mktToggle').checked = true; offersData = null; loadOffers();
+    });
+    return;
+  }
+  const en = lang === 'en';
+  const cards = d.offers.map(o => `<div class="card offer">${o.image_url ? `<img src="${esc(o.image_url)}" alt="" loading="lazy">` : ''}<div class="in">
+      <div class="co">${esc(en ? o.company_en : o.company)}</div><h3>${esc(en ? o.title_en : o.title)}</h3>
+      ${(en ? o.body_en : o.body) ? `<p>${esc(en ? o.body_en : o.body)}</p>` : ''}
+      ${o.ends_on ? `<div class="till">${t('offerTill', fmtDay(o.ends_on))}</div>` : ''}</div></div>`).join('')
+    || `<div class="card"><p class="hint" style="margin:0">${t('noOffers')}</p></div>`;
+  const sub = await currentSub().catch(() => null);
+  const on = !!sub && Notification.permission === 'granted';
+  let push;
+  if (!pushSupported()) push = isIosBrowser() ? `<p class="hint" style="margin:0">${t('pushIos')}</p>` : `<p class="hint" style="margin:0">${t('pushNo')}</p>`;
+  else if (Notification.permission === 'denied') push = `<p class="hint" style="margin:0">${t('pushDenied')}</p>`;
+  else if (on) push = `<div class="msg ok" style="margin:0 0 8px">${t('pushIsOn')}</div><button class="btn ghost" id="pushOff">${t('pushOffBtn')}</button>`;
+  else push = `<p class="hint" style="margin-top:0">${t('pushHint')}</p><button class="btn" id="pushOn">${t('pushOnBtn')}</button>`;
+  box.innerHTML = cards + `<div class="card"><h2>🔔 ${t('pushTitle')}</h2>${push}<div id="pushMsg" hidden></div></div>`;
+  if ($('#pushOn')) $('#pushOn').onclick = () => busy($('#pushOn'), async () => {
+    try { await enablePush(); renderOffers(); } catch (e) { showMsg($('#pushMsg'), e.message || String(e)); }
+  });
+  if ($('#pushOff')) $('#pushOff').onclick = () => busy($('#pushOff'), async () => { await disablePush(); renderOffers(); });
 }
 
 async function loadInvite(c) {

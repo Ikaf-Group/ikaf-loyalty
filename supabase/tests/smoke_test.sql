@@ -121,7 +121,18 @@ begin
   begin perform public.cashier_register_invoice(ph_new, '1', '1', current_date, 10); assert false, 'customer registered an invoice';
   exception when assert_failure then raise; when others then null; end;
 
-  raise exception 'SMOKE TEST PASSED (11 steps). Everything was rolled back.';
+  step := '12 offers: only customers who agreed see them';
+  execute format(as_user, u_adm);
+  perform public.admin_save_offer('TEST', jsonb_build_object('title', 'smoke offer', 'audience', 'company'));
+  execute format(as_user, u_new);
+  assert jsonb_array_length(public.customer_offers()->'offers') = 0, 'customer without consent saw an offer';
+  perform public.customer_set_marketing(true);
+  assert exists (select 1 from jsonb_array_elements(public.customer_offers()->'offers') x where x->>'title' = 'smoke offer'), 'customer with consent does not see the offer';
+  perform public.customer_push_subscribe('https://push.example.test/smoke', 'k', 'a', 'smoke');
+  perform public.customer_set_marketing(false);
+  assert not exists (select 1 from public.push_subscriptions where endpoint = 'https://push.example.test/smoke'), 'device kept after opting out';
+
+  raise exception 'SMOKE TEST PASSED (12 steps). Everything was rolled back.';
 exception
   when others then
     if sqlerrm like 'SMOKE TEST PASSED%' then raise; end if;
