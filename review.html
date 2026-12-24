@@ -25,6 +25,8 @@
   .reason{font-size:13px;color:var(--bad)}
   .bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:10px}
   .bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .2s}
+  .cosw{border:1.5px solid rgba(255,255,255,.5);background:none;color:#fff;border-radius:99px;padding:3px 12px;margin-inline-end:6px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+  .cosw.on{background:#fff;color:var(--brand)}
 </style>
 </head>
 <body>
@@ -107,8 +109,20 @@ async function start() {
     return showMsg($('#loginMsg'), 'الحساب ده مش حساب مراجع.');
   }
   profile = p; company = p.company;
-  $('#who').textContent = 'شركة ' + company.name;
   $('#loginCard').hidden = true; $('#app').hidden = false; $('#logout').hidden = false; $('#pwBtn').hidden = false;
+  // reviewers can also open the demo company to practise uploading reports
+  const { data: demo } = await sb.from('companies').select('id,code,name').eq('code', 'TEST').eq('active', true).maybeSingle();
+  coList = [p.company].concat(demo && demo.id !== p.company.id ? [demo] : []);
+  await switchCompany(localStorage.getItem('review_co') === 'TEST' && coList.length > 1 ? coList[1] : coList[0]);
+}
+let coList = [];
+async function switchCompany(co) {
+  company = co; localStorage.setItem('review_co', co.code);
+  $('#who').innerHTML = coList.length > 1
+    ? coList.map(c => `<button type="button" class="cosw${c.id === co.id ? ' on' : ''}" data-cosw="${c.id}">${esc(c.name)}</button>`).join('')
+    : 'شركة ' + esc(company.name);
+  $$('[data-cosw]').forEach(b => b.onclick = () => switchCompany(coList.find(c => c.id === b.dataset.cosw)));
+  Object.keys(branches).forEach(k => delete branches[k]);
   const { data: b } = await sb.from('branches').select('id,name,code').eq('company_id', company.id);
   (b || []).forEach(x => branches[x.id] = x.name);
   refresh();
