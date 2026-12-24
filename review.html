@@ -198,7 +198,8 @@ async function readFile(f) {
     }
     if (!out.length) throw new Error('مفيش فواتير في الملف.');
     const dates = out.map(x => x.date).sort();
-    const yesterday = riyadhToday(-1);
+    const demo = company.code === 'TEST'; // demo company: today's invoices can be matched right away for the demo
+    const yesterday = demo ? riyadhToday(0) : riyadhToday(-1);
     const to = dates[dates.length - 1] > yesterday ? yesterday : dates[dates.length - 1];
     const byBranch = {};
     out.forEach(x => byBranch[x.name || x.cust] = (byBranch[x.name || x.cust] || 0) + 1);
