@@ -1,5 +1,5 @@
 // network first: balances must always be live. The cache only lets the app open offline.
-const C = 'loyalty-v25';
+const C = 'loyalty-v26';
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim()));

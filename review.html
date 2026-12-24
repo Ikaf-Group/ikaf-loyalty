@@ -78,6 +78,7 @@
     <div class="tabs">
       <button class="on" data-tab="rejected">مرفوضة</button>
       <button data-tab="pending">معلّقة</button>
+      <button data-tab="confirmed">اتأكدت</button>
       <button data-tab="fixed">اتعدلت</button>
       <button data-tab="red">استبدالات</button>
       <button data-tab="gifts">هدايا</button>
@@ -267,26 +268,50 @@ async function loadStats() {
 
 async function loadList() {
   const L = $('#list'); L.innerHTML = '<li class="s">جاري التحميل…</li>';
-  if (tab === 'rejected' || tab === 'pending' || tab === 'fixed') {
+  if (tab === 'rejected' || tab === 'pending' || tab === 'fixed' || tab === 'confirmed') {
     let q = sb.from('invoices').select('id,branch_id,pos_no,invoice_no,invoice_date,amount,matched_amount,status_reason,created_at')
       .eq('company_id', company.id);
     q = tab === 'fixed' ? q.eq('status', 'confirmed').like('status_reason', 'اتعدل%') : q.eq('status', tab);
     const { data } = await q.order('created_at', { ascending: false }).limit(200);
+    // discount codes used on the same invoices, so a confirmed invoice also shows its redemption
+    const nos = [...new Set((data || []).map(r => r.invoice_no))];
+    const reds = {};
+    if (nos.length) {
+      const { data: rd } = await sb.from('redemptions').select('code,value_sar,invoice_no,branch_id,matched,match_note,reward_name')
+        .eq('company_id', company.id).eq('status', 'used').in('invoice_no', nos);
+      (rd || []).forEach(x => (reds[x.invoice_no + '|' + x.branch_id] = reds[x.invoice_no + '|' + x.branch_id] || []).push(x));
+    }
+    const redLine = r => (reds[r.invoice_no + '|' + r.branch_id] || []).map(x => `
+        <div class="s">${x.reward_name ? '🎁 ' + esc(x.reward_name) : 'عليها استبدال: خصم ' + num(x.value_sar) + ' ريال'} · ${esc(x.code)}
+          <span class="pill ${x.matched === true ? 'ok' : x.matched === false ? 'bad' : 'pending'}">${x.matched === true ? '✓ الخصم مطابق' : x.matched === false ? '⚠ عليه ملاحظة' : '⏳ مستني التقرير'}</span></div>`).join('');
     L.innerHTML = (data || []).map(r => `
       <li><div><div class="t">فاتورة ${esc(r.invoice_no)} · دفتر ${esc(r.pos_no)} · ${esc(branches[r.branch_id] || '')}</div>
         <div class="s">${esc(r.invoice_date)} · اتسجلت ${r.amount == null ? 'من غير مبلغ' : num(r.amount) + ' ريال'}${r.matched_amount != null ? ' · التقرير ' + num(r.matched_amount) : ''}</div>
-        ${r.status_reason ? `<div class="reason">${esc(r.status_reason)}</div>` : ''}</div>
+        ${r.status_reason ? `<div class="reason">${esc(r.status_reason)}</div>` : ''}${redLine(r)}</div>
         ${tab === 'pending' ? `<div class="row-actions"><button class="ok-b" data-ok="${r.id}">أكّد</button><button class="no-b" data-no="${r.id}">ارفض</button></div>` : ''}</li>`).join('')
       || '<li class="s">مفيش</li>';
     $$('[data-ok]', L).forEach(b => b.onclick = () => decide(b.dataset.ok, true, (data || []).find(x => x.id === b.dataset.ok)));
     $$('[data-no]', L).forEach(b => b.onclick = () => decide(b.dataset.no, false));
   } else if (tab === 'red') {
-    const { data } = await sb.from('redemptions').select('code,value_sar,invoice_no,invoice_total,discount_pct,used_at,branch_id,match_note')
-      .eq('company_id', company.id).eq('matched', false).order('used_at', { ascending: false }).limit(200);
-    L.innerHTML = (data || []).map(r => `
+    // every discount code used in the last 60 days; the ones with a note come first
+    const since = new Date(Date.now() - 60 * 86400000).toISOString();
+    const { data } = await sb.from('redemptions').select('code,value_sar,invoice_no,invoice_total,discount_pct,used_at,branch_id,matched,match_note')
+      .eq('company_id', company.id).eq('status', 'used').is('reward_id', null).gte('used_at', since).order('used_at', { ascending: false }).limit(300);
+    const rank = x => x.matched === false ? 0 : x.matched == null ? 1 : 2;
+    const rows = (data || []).sort((a, b) => rank(a) - rank(b));
+    const nos = [...new Set(rows.map(r => r.invoice_no).filter(Boolean))];
+    const inv = {};
+    if (nos.length) {
+      const { data: iv } = await sb.from('invoices').select('invoice_no,branch_id,status').eq('company_id', company.id).in('invoice_no', nos);
+      (iv || []).forEach(x => inv[x.invoice_no + '|' + x.branch_id] = x.status);
+    }
+    const IST = { confirmed: 'الفاتورة اتأكدت ونقاطها اتحسبت', pending: 'الفاتورة متسجلة ومستنية التقرير', rejected: 'الفاتورة اترفضت' };
+    L.innerHTML = rows.map(r => `
       <li><div><div class="t">${esc(r.code)} · فاتورة ${esc(r.invoice_no || '')} · ${esc(branches[r.branch_id] || '')}</div>
-        <div class="s">${when(r.used_at)} · خصم ${num(r.value_sar)} ريال (${r.discount_pct}%)</div>
-        <div class="reason">${esc(r.match_note || '')}</div></div></li>`).join('') || '<li class="s">مفيش</li>';
+        <div class="s">${when(r.used_at)} · خصم ${num(r.value_sar)} ريال${r.invoice_total ? ' من ' + num(r.invoice_total) : ''}${r.discount_pct != null ? ' (' + r.discount_pct + '%)' : ''}</div>
+        <div class="s">${IST[inv[r.invoice_no + '|' + r.branch_id]] || 'الفاتورة مش متسجلة على نقاط'}</div>
+        ${r.match_note ? `<div class="reason"${r.matched ? ' style="color:var(--brand)"' : ''}>${esc(r.match_note)}</div>` : ''}</div>
+        <div><span class="pill ${r.matched === true ? 'ok' : r.matched === false ? 'bad' : 'pending'}">${r.matched === true ? '✓ مطابق' : r.matched === false ? '⚠ ملاحظة' : '⏳ مستني التقرير'}</span></div></li>`).join('') || '<li class="s">مفيش استبدالات في آخر 60 يوم</li>';
   } else if (tab === 'gifts') {
     const { data } = await sb.from('redemptions').select('code,reward_name,gift_note,points,invoice_no,used_at,branch_id')
       .eq('company_id', company.id).eq('status', 'used').not('reward_id', 'is', null).order('used_at', { ascending: false }).limit(200);
