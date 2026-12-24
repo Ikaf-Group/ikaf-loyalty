@@ -1,6 +1,9 @@
 // shared helpers for the customer app and the cashier screen
+// each staff screen keeps its own sign-in, so the cashier and reviewer can be open in the same browser
+// without one login replacing the other (the customer app keeps the default key so nobody is signed out)
+const SB_PAGE = (location.pathname.match(/(cashier|review|admin)(\.html)?\/?$/) || [])[1];
 const sb = window.supabase.createClient(LOYALTY.url, LOYALTY.key, {
-  auth: { persistSession: true, autoRefreshToken: true }
+  auth: Object.assign({ persistSession: true, autoRefreshToken: true }, SB_PAGE ? { storageKey: 'ikaf-loyalty-' + SB_PAGE } : {})
 });
 const $ = (s, el) => (el || document).querySelector(s);
 const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
